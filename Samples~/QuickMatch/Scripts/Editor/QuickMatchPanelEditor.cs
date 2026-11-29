@@ -12,26 +12,37 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch.Editor
     public class QuickMatchPanelEditor : UnityEditor.Editor
     {
         /// <summary>
+        /// The script reference the inspector's first row shows.
+        /// </summary>
+        private SerializedProperty _scriptSerializedProperty;
+        /// <summary>
+        /// The Steam bootstrap this panel waits on.
+        /// </summary>
+        private SerializedProperty _steamBootstrapSerializedProperty;
+        /// <summary>
+        /// The player count a match targets.
+        /// </summary>
+        private SerializedProperty _targetPlayerCountSerializedProperty;
+        /// <summary>
+        /// The GUI skin this panel draws with.
+        /// </summary>
+        private SerializedProperty _guiSkinSerializedProperty;
+        /// <summary>
         /// The paths of the sample's scenes that are missing from the build.
         /// </summary>
         private readonly List<string> _missingScenePaths = new();
-
-        /// <summary>
-        /// Finds which of the sample's scenes the build is missing.
-        /// </summary>
-        private void OnEnable() => FindMissingScenes();
 
         /// <inheritdoc/>
         public override void OnInspectorGUI()
         {
             // Drawn here rather than by Nucleus, whose script row adds a second help button that ignores this component's HelpURL.
             using (new EditorGUI.DisabledScope(true))
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"));
+                EditorGUILayout.PropertyField(_scriptSerializedProperty);
 
             serializedObject.Update();
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("_steamBootstrap"));
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("_targetPlayerCount"));
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("_guiSkin"));
+            EditorGUILayout.PropertyField(_steamBootstrapSerializedProperty);
+            EditorGUILayout.PropertyField(_targetPlayerCountSerializedProperty);
+            EditorGUILayout.PropertyField(_guiSkinSerializedProperty);
             serializedObject.ApplyModifiedProperties();
 
             if (_missingScenePaths.Count == 0)
@@ -41,6 +52,20 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch.Editor
 
             if (GUILayout.Button("Add both scenes to the build"))
                 AddMissingScenes();
+        }
+
+        /// <summary>
+        /// Finds each serialized property once, as the inspector opens, rather than on every repaint. Also finds which of the sample's
+        /// scenes the build is missing.
+        /// </summary>
+        private void OnEnable()
+        {
+            _scriptSerializedProperty = serializedObject.FindProperty("m_Script");
+            _steamBootstrapSerializedProperty = serializedObject.FindProperty("_steamBootstrap");
+            _targetPlayerCountSerializedProperty = serializedObject.FindProperty("_targetPlayerCount");
+            _guiSkinSerializedProperty = serializedObject.FindProperty("_guiSkin");
+
+            FindMissingScenes();
         }
 
         /// <summary>

@@ -44,6 +44,70 @@ namespace Nucleus.Integrations.Facepunch.Editor
         /// </summary>
         private string _steamWarningText = string.Empty;
         /// <summary>
+        /// The script reference the inspector's first row shows.
+        /// </summary>
+        private SerializedProperty _scriptSerializedProperty;
+        /// <summary>
+        /// How the server is reached: by SteamID, by IP address, or by a fake IP.
+        /// </summary>
+        private SerializedProperty _addressingSerializedProperty;
+        /// <summary>
+        /// The SteamID of the server a client connects to, drawn while addressing by SteamID.
+        /// </summary>
+        private SerializedProperty _remoteSteamIdSerializedProperty;
+        /// <summary>
+        /// The address and port a client connects to, drawn while addressing by IP address or fake IP.
+        /// </summary>
+        private SerializedProperty _remoteAddressSerializedProperty;
+        /// <summary>
+        /// The port server and clients agree on, drawn unless addressing by fake IP.
+        /// </summary>
+        private SerializedProperty _portSerializedProperty;
+        /// <summary>
+        /// The local address the server listens on, drawn while addressing by IP address.
+        /// </summary>
+        private SerializedProperty _bindAddressSerializedProperty;
+        /// <summary>
+        /// The most clients the server accepts at once.
+        /// </summary>
+        private SerializedProperty _maximumConnectionsSerializedProperty;
+        /// <summary>
+        /// The largest packet a client may send the server, in bytes.
+        /// </summary>
+        private SerializedProperty _maximumClientPacketBytesSerializedProperty;
+        /// <summary>
+        /// Whether a client is admitted only once Steam confirms its ticket.
+        /// </summary>
+        private SerializedProperty _ticketAuthenticationEnabledSerializedProperty;
+        /// <summary>
+        /// Whether every client is told the SteamID of every other client.
+        /// </summary>
+        private SerializedProperty _shareSteamIdsEnabledSerializedProperty;
+        /// <summary>
+        /// The seconds a link may spend connecting before Steam gives up.
+        /// </summary>
+        private SerializedProperty _connectingTimeoutSecondsSerializedProperty;
+        /// <summary>
+        /// The seconds a peer waits without hearing from the other side before the link drops.
+        /// </summary>
+        private SerializedProperty _idleTimeoutSecondsSerializedProperty;
+        /// <summary>
+        /// The rate Steam never sends slower than on a connection, in kibibytes per second.
+        /// </summary>
+        private SerializedProperty _sendRateMinimumKilobytesPerSecondSerializedProperty;
+        /// <summary>
+        /// The rate Steam never sends faster than on a connection, in kibibytes per second.
+        /// </summary>
+        private SerializedProperty _sendRateMaximumKilobytesPerSecondSerializedProperty;
+        /// <summary>
+        /// The data Steam may hold queued per connection, in bytes.
+        /// </summary>
+        private SerializedProperty _sendBufferSizeBytesSerializedProperty;
+        /// <summary>
+        /// Whether each client is received through its own call.
+        /// </summary>
+        private SerializedProperty _perConnectionReceiveEnabledSerializedProperty;
+        /// <summary>
         /// The version of Facepunch.Steamworks shipped in this package, shown in the status box.
         /// </summary>
         private const string FacepunchVersionText = "Facepunch.Steamworks 2.5.2";
@@ -140,7 +204,7 @@ namespace Nucleus.Integrations.Facepunch.Editor
         public override void OnInspectorGUI()
         {
             using (new EditorGUI.DisabledScope(true))
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("m_Script"));
+                EditorGUILayout.PropertyField(_scriptSerializedProperty);
 
             DrawStatusBox();
             DrawServerRow();
@@ -164,10 +228,28 @@ namespace Nucleus.Integrations.Facepunch.Editor
         }
 
         /// <summary>
-        /// Builds the status line and starts the runtime refresh.
+        /// Finds each serialized property once, as the inspector opens, rather than on every repaint, then builds the status line and
+        /// starts the runtime refresh.
         /// </summary>
         private void OnEnable()
         {
+            _scriptSerializedProperty = serializedObject.FindProperty("m_Script");
+            _addressingSerializedProperty = serializedObject.FindProperty("_addressing");
+            _remoteSteamIdSerializedProperty = serializedObject.FindProperty("_remoteSteamId");
+            _remoteAddressSerializedProperty = serializedObject.FindProperty("_remoteAddress");
+            _portSerializedProperty = serializedObject.FindProperty("_port");
+            _bindAddressSerializedProperty = serializedObject.FindProperty("_bindAddress");
+            _maximumConnectionsSerializedProperty = serializedObject.FindProperty("_maximumConnections");
+            _maximumClientPacketBytesSerializedProperty = serializedObject.FindProperty("_maximumClientPacketBytes");
+            _ticketAuthenticationEnabledSerializedProperty = serializedObject.FindProperty("_ticketAuthenticationEnabled");
+            _shareSteamIdsEnabledSerializedProperty = serializedObject.FindProperty("_shareSteamIdsEnabled");
+            _connectingTimeoutSecondsSerializedProperty = serializedObject.FindProperty("_connectingTimeoutSeconds");
+            _idleTimeoutSecondsSerializedProperty = serializedObject.FindProperty("_idleTimeoutSeconds");
+            _sendRateMinimumKilobytesPerSecondSerializedProperty = serializedObject.FindProperty("_sendRateMinimumKilobytesPerSecond");
+            _sendRateMaximumKilobytesPerSecondSerializedProperty = serializedObject.FindProperty("_sendRateMaximumKilobytesPerSecond");
+            _sendBufferSizeBytesSerializedProperty = serializedObject.FindProperty("_sendBufferSizeBytes");
+            _perConnectionReceiveEnabledSerializedProperty = serializedObject.FindProperty("_perConnectionReceiveEnabled");
+
             RefreshStatus();
 
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
@@ -282,28 +364,23 @@ namespace Nucleus.Integrations.Facepunch.Editor
         /// </summary>
         private void DrawConnectionGroup()
         {
-            SerializedProperty addressingSerializedProperty = serializedObject.FindProperty("_addressing");
-            FacepunchAddressing addressing = (FacepunchAddressing)addressingSerializedProperty.enumValueIndex;
+            FacepunchAddressing addressing = (FacepunchAddressing)_addressingSerializedProperty.enumValueIndex;
 
             DrawHeader("Connection");
-            EditorGUILayout.PropertyField(addressingSerializedProperty);
+            EditorGUILayout.PropertyField(_addressingSerializedProperty);
 
             using (new EditorGUI.IndentLevelScope())
             {
-                SerializedProperty targetSerializedProperty = serializedObject.FindProperty(addressing is FacepunchAddressing.SteamId ? "_remoteSteamId" : "_remoteAddress");
+                SerializedProperty targetSerializedProperty = addressing is FacepunchAddressing.SteamId ? _remoteSteamIdSerializedProperty : _remoteAddressSerializedProperty;
 
                 EditorGUILayout.PropertyField(targetSerializedProperty, new GUIContent(GetTargetLabel(addressing), targetSerializedProperty.tooltip));
 
                 // A fake address carries the port Steam granted, so only the other two addressings have a port to agree on.
                 if (addressing is not FacepunchAddressing.FakeIp)
-                {
-                    SerializedProperty portSerializedProperty = serializedObject.FindProperty("_port");
-
-                    EditorGUILayout.PropertyField(portSerializedProperty, new GUIContent(addressing is FacepunchAddressing.SteamId ? "Virtual Port" : "Port", portSerializedProperty.tooltip));
-                }
+                    EditorGUILayout.PropertyField(_portSerializedProperty, new GUIContent(addressing is FacepunchAddressing.SteamId ? "Virtual Port" : "Port", _portSerializedProperty.tooltip));
 
                 if (addressing is FacepunchAddressing.IpAddress)
-                    EditorGUILayout.PropertyField(serializedObject.FindProperty("_bindAddress"));
+                    EditorGUILayout.PropertyField(_bindAddressSerializedProperty);
             }
         }
 
@@ -312,20 +389,16 @@ namespace Nucleus.Integrations.Facepunch.Editor
         /// </summary>
         private void DrawSessionGroup()
         {
-            SerializedProperty maximumConnectionsSerializedProperty = serializedObject.FindProperty("_maximumConnections");
-            SerializedProperty ticketAuthenticationEnabledSerializedProperty = serializedObject.FindProperty("_ticketAuthenticationEnabled");
-            SerializedProperty shareSteamIdsEnabledSerializedProperty = serializedObject.FindProperty("_shareSteamIdsEnabled");
-
             DrawHeader("Session");
-            EditorGUILayout.PropertyField(maximumConnectionsSerializedProperty);
+            EditorGUILayout.PropertyField(_maximumConnectionsSerializedProperty);
 
             // Corrected only while the selection agrees, so one object's value is never written over the others.
-            if (!maximumConnectionsSerializedProperty.hasMultipleDifferentValues && maximumConnectionsSerializedProperty.uintValue < FacepunchTransport.MinimumMaximumConnections)
-                maximumConnectionsSerializedProperty.uintValue = FacepunchTransport.MinimumMaximumConnections;
+            if (!_maximumConnectionsSerializedProperty.hasMultipleDifferentValues && _maximumConnectionsSerializedProperty.uintValue < FacepunchTransport.MinimumMaximumConnections)
+                _maximumConnectionsSerializedProperty.uintValue = FacepunchTransport.MinimumMaximumConnections;
 
-            DrawKibibyteField(serializedObject.FindProperty("_maximumClientPacketBytes"), "Maximum Client Packet", "KiB");
-            EditorGUILayout.PropertyField(ticketAuthenticationEnabledSerializedProperty, new GUIContent("Ticket Authentication", ticketAuthenticationEnabledSerializedProperty.tooltip));
-            EditorGUILayout.PropertyField(shareSteamIdsEnabledSerializedProperty, new GUIContent("Share Steam IDs", shareSteamIdsEnabledSerializedProperty.tooltip));
+            DrawKibibyteField(_maximumClientPacketBytesSerializedProperty, "Maximum Client Packet", "KiB");
+            EditorGUILayout.PropertyField(_ticketAuthenticationEnabledSerializedProperty, new GUIContent("Ticket Authentication", _ticketAuthenticationEnabledSerializedProperty.tooltip));
+            EditorGUILayout.PropertyField(_shareSteamIdsEnabledSerializedProperty, new GUIContent("Share Steam IDs", _shareSteamIdsEnabledSerializedProperty.tooltip));
         }
 
         /// <summary>
@@ -333,14 +406,8 @@ namespace Nucleus.Integrations.Facepunch.Editor
         /// </summary>
         private void DrawAdvancedSection()
         {
-            SerializedProperty connectingTimeoutSecondsSerializedProperty = serializedObject.FindProperty("_connectingTimeoutSeconds");
-            SerializedProperty idleTimeoutSecondsSerializedProperty = serializedObject.FindProperty("_idleTimeoutSeconds");
-            SerializedProperty sendRateMinimumSerializedProperty = serializedObject.FindProperty("_sendRateMinimumKilobytesPerSecond");
-            SerializedProperty sendRateMaximumSerializedProperty = serializedObject.FindProperty("_sendRateMaximumKilobytesPerSecond");
-            SerializedProperty sendBufferSizeSerializedProperty = serializedObject.FindProperty("_sendBufferSizeBytes");
-            SerializedProperty perConnectionReceiveEnabledSerializedProperty = serializedObject.FindProperty("_perConnectionReceiveEnabled");
-            string receiveSummary = perConnectionReceiveEnabledSerializedProperty.boolValue ? "Per-connection · " : string.Empty;
-            string advancedSummary = $"{receiveSummary}{FormatSeconds(connectingTimeoutSecondsSerializedProperty.intValue)} / {FormatSeconds(idleTimeoutSecondsSerializedProperty.intValue)} · {FormatBytes((ulong)sendRateMinimumSerializedProperty.uintValue * KibibyteBytes, SteamDefaultSendRateBytes)} to {FormatBytes((ulong)sendRateMaximumSerializedProperty.uintValue * KibibyteBytes, SteamDefaultSendRateBytes)}/s · {FormatBytes(sendBufferSizeSerializedProperty.uintValue, SteamDefaultSendBufferBytes)} buffer";
+            string receiveSummary = _perConnectionReceiveEnabledSerializedProperty.boolValue ? "Per-connection · " : string.Empty;
+            string advancedSummary = $"{receiveSummary}{FormatSeconds(_connectingTimeoutSecondsSerializedProperty.intValue)} / {FormatSeconds(_idleTimeoutSecondsSerializedProperty.intValue)} · {FormatBytes((ulong)_sendRateMinimumKilobytesPerSecondSerializedProperty.uintValue * KibibyteBytes, SteamDefaultSendRateBytes)} to {FormatBytes((ulong)_sendRateMaximumKilobytesPerSecondSerializedProperty.uintValue * KibibyteBytes, SteamDefaultSendRateBytes)}/s · {FormatBytes(_sendBufferSizeBytesSerializedProperty.uintValue, SteamDefaultSendBufferBytes)} buffer";
 
             EditorGUILayout.Space(GroupSpacing);
 
@@ -349,25 +416,25 @@ namespace Nucleus.Integrations.Facepunch.Editor
 
             using (new EditorGUI.IndentLevelScope())
             {
-                EditorGUILayout.PropertyField(perConnectionReceiveEnabledSerializedProperty, new GUIContent("Per-Connection Receive", perConnectionReceiveEnabledSerializedProperty.tooltip));
-                DrawPropertyFieldWithUnit(connectingTimeoutSecondsSerializedProperty, "Connecting Timeout", "s");
-                DrawPropertyFieldWithUnit(idleTimeoutSecondsSerializedProperty, "Idle Timeout", "s");
-                DrawPropertyFieldWithUnit(sendRateMinimumSerializedProperty, "Minimum Send Rate", "KiB/s");
-                DrawPropertyFieldWithUnit(sendRateMaximumSerializedProperty, "Maximum Send Rate", "KiB/s");
-                DrawKibibyteField(sendBufferSizeSerializedProperty, "Send Buffer Size", "KiB");
+                EditorGUILayout.PropertyField(_perConnectionReceiveEnabledSerializedProperty, new GUIContent("Per-Connection Receive", _perConnectionReceiveEnabledSerializedProperty.tooltip));
+                DrawPropertyFieldWithUnit(_connectingTimeoutSecondsSerializedProperty, "Connecting Timeout", "s");
+                DrawPropertyFieldWithUnit(_idleTimeoutSecondsSerializedProperty, "Idle Timeout", "s");
+                DrawPropertyFieldWithUnit(_sendRateMinimumKilobytesPerSecondSerializedProperty, "Minimum Send Rate", "KiB/s");
+                DrawPropertyFieldWithUnit(_sendRateMaximumKilobytesPerSecondSerializedProperty, "Maximum Send Rate", "KiB/s");
+                DrawKibibyteField(_sendBufferSizeBytesSerializedProperty, "Send Buffer Size", "KiB");
             }
 
             EditorGUILayout.HelpBox("Timeouts and send settings apply to every Steam connection in this process, because Facepunch has no per-connection options.", MessageType.None);
 
-            uint sendRateMinimumKilobytes = sendRateMinimumSerializedProperty.uintValue;
-            uint sendRateMaximumKilobytes = sendRateMaximumSerializedProperty.uintValue;
+            uint sendRateMinimumKilobytes = _sendRateMinimumKilobytesPerSecondSerializedProperty.uintValue;
+            uint sendRateMaximumKilobytes = _sendRateMaximumKilobytesPerSecondSerializedProperty.uintValue;
 
             if (sendRateMinimumKilobytes is not UnsetSendSetting && sendRateMaximumKilobytes is not UnsetSendSetting && sendRateMinimumKilobytes > sendRateMaximumKilobytes)
                 EditorGUILayout.HelpBox("The minimum send rate is above the maximum. Lower it, or raise the maximum to match.", MessageType.Warning);
 
-            uint sendBufferSizeBytes = sendBufferSizeSerializedProperty.uintValue;
+            uint sendBufferSizeBytes = _sendBufferSizeBytesSerializedProperty.uintValue;
 
-            if (!sendBufferSizeSerializedProperty.hasMultipleDifferentValues && sendBufferSizeBytes is not UnsetSendSetting && sendBufferSizeBytes < SteamMessagePieceBytes)
+            if (!_sendBufferSizeBytesSerializedProperty.hasMultipleDifferentValues && sendBufferSizeBytes is not UnsetSendSetting && sendBufferSizeBytes < SteamMessagePieceBytes)
                 EditorGUILayout.HelpBox("Reliable messages are sent in pieces of up to 512 KiB, and one piece larger than the send buffer closes the link. Keep it at 512 KiB or more, or zero to leave Steam's value alone.", MessageType.Warning);
         }
 

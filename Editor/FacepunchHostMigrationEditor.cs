@@ -11,6 +11,11 @@ namespace Nucleus.Integrations.Facepunch.Editor
     [CanEditMultipleObjects]
     public class FacepunchHostMigrationEditor : NetworkHostMigrationEditor
     {
+        /// <summary>
+        /// The address an IP host is reached at, published while migration is possible.
+        /// </summary>
+        private SerializedProperty _hostedAddressSerializedProperty;
+
         /// <inheritdoc/>
         protected override void DrawServiceSettings()
         {
@@ -22,7 +27,12 @@ namespace Nucleus.Integrations.Facepunch.Editor
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Steam", EditorStyles.boldLabel);
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("_hostedAddress"));
+            EditorGUILayout.PropertyField(_hostedAddressSerializedProperty);
         }
+
+        /// <summary>
+        /// Finds each serialized property once, as the inspector opens, rather than on every repaint.
+        /// </summary>
+        private void OnEnable() => _hostedAddressSerializedProperty = serializedObject.FindProperty("_hostedAddress");
     }
 }
