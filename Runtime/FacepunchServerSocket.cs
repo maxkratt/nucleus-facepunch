@@ -371,6 +371,10 @@ namespace Nucleus.Integrations.Facepunch
                 return ConnectionStateChangeResult.Success;
             }
 
+            // Game code raised by the walk can remove the transport, which stops this socket and returns it to its pool.
+            if (_facepunchSockets is null)
+                return ConnectionStateChangeResult.UnspecifiedError;
+
             Stop();
 
             return ConnectionStateChangeResult.UnspecifiedError;
@@ -479,7 +483,13 @@ namespace Nucleus.Integrations.Facepunch
 
             // A host's own client loses its server with it, as it would over a socket.
             if (_connectionsBySteamConnection.ContainsKey(LoopbackSteamConnection))
+            {
                 _facepunchSockets.ClientSocket.Stop();
+
+                // Game code raised by the client's stop can remove the transport, which has then stopped this socket and returned it to its pool.
+                if (_facepunchSockets is null)
+                    return ConnectionStateChangeResult.Success;
+            }
 
             List<Connection> departingConnections = new(_steamConnectionsByConnection.Keys);
 

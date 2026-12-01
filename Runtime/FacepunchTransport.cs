@@ -103,7 +103,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// The fewest connections the inspector lets a server accept.
         /// </summary>
-        /// <remarks>Zero is left out because the engine reads it as <see cref="ServerConfiguration.UnsetMaximumConnections"/>, any number.</remarks>
+        /// <remarks>Zero is left out because the engine reads it as <see cref="ServerConfiguration.UnsetMaximumConnections"/>, the transport's own maximum, and Steam has none, so zero would accept any number.</remarks>
         public const uint MinimumMaximumConnections = 1;
         /// <summary>
         /// How the server is reached.

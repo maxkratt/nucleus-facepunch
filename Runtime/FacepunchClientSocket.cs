@@ -159,6 +159,10 @@ namespace Nucleus.Integrations.Facepunch
             else
                 CloseSteamConnection();
 
+            // Game code raised by the unpairing can remove the transport, which has then stopped this socket and returned it to its pool.
+            if (_facepunchSockets is null)
+                return ConnectionStateChangeResult.Success;
+
             FacepunchSockets.ChangeLocalStateToDisconnected(TransportManager, Invoker.Client, Connection);
 
             return ConnectionStateChangeResult.Success;
@@ -446,6 +450,10 @@ namespace Nucleus.Integrations.Facepunch
 
             if (!TryDriveLocalStateTo(Invoker.Client, LocalConnectionState.Connected))
             {
+                // Game code raised by the walk can remove the transport, which stops this socket and returns it to its pool.
+                if (_facepunchSockets is null)
+                    return ConnectionStateChangeResult.UnspecifiedError;
+
                 FacepunchSockets.ChangeLocalState(TransportManager, Invoker.Client, LocalConnectionState.Disconnected, Connection);
 
                 return ConnectionStateChangeResult.UnspecifiedError;
@@ -455,6 +463,10 @@ namespace Nucleus.Integrations.Facepunch
 
             if (serverSocket.TryPairLoopbackClient(FacepunchSockets.GetOwnSteamId()))
                 return ConnectionStateChangeResult.Success;
+
+            // Game code raised by the admission can remove the transport, which stops this socket and returns it to its pool.
+            if (_facepunchSockets is null)
+                return ConnectionStateChangeResult.UnspecifiedError;
 
             Stop();
 

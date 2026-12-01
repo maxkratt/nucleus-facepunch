@@ -1,5 +1,9 @@
 # Changelog
 
+## Nucleus Facepunch.Steamworks 0.5.2
+Works with Nucleus 0.7.0.
+- Removing the transport from a handler raised while a server or a host's own client is starting or stopping no longer throws a `NullReferenceException`. A start reports failure instead.
+
 ## Nucleus Facepunch.Steamworks 0.5.1
 - A server started on Fake IP with `FacepunchHostMigration` now opens its session once Steam grants it an address, where before it ran without one and logged `ServerAddressUnavailable`.
 
