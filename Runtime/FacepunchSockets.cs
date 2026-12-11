@@ -400,9 +400,9 @@ namespace Nucleus.Integrations.Facepunch
 
         /// <inheritdoc/>
         /// <remarks>Clears any conditions this transport gave Steam, which keeps them for the whole process, so they do not carry into the next session.</remarks>
-        public override async Task ShutdownAsync()
+        public override async Task DeinitializeAsync()
         {
-            await base.ShutdownAsync();
+            await base.DeinitializeAsync();
 
             // The transport keeps its own conditions, so a later start applies them again.
             if (_networkConditions is not null && !IsSteamShutDown())

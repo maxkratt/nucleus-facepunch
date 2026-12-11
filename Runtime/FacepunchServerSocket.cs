@@ -209,7 +209,7 @@ namespace Nucleus.Integrations.Facepunch
                 return;
 
             _steamConnectionsByConnection.Remove(loopbackConnection);
-            ClearCollection(IncomingPackets);
+            ReturnPackets(IncomingPackets);
 
             NotifyRemoteDisconnected(loopbackConnection, TakeLoopbackIdBySocket());
         }
@@ -522,7 +522,7 @@ namespace Nucleus.Integrations.Facepunch
 
             if (steamConnection == LoopbackSteamConnection)
             {
-                ClearCollection(IncomingPackets);
+                ReturnPackets(IncomingPackets);
 
                 // The host's own client is told its server dropped it, once what it was already sent has dispatched.
                 _facepunchSockets.ClientSocket.OnLoopbackDropped();
@@ -796,7 +796,7 @@ namespace Nucleus.Integrations.Facepunch
 
             _socketManager = null;
 
-            ClearCollection(IncomingPackets);
+            ReturnPackets(IncomingPackets);
         }
 
         /// <summary>
@@ -890,7 +890,7 @@ namespace Nucleus.Integrations.Facepunch
             _sendQueue.Clear();
             _statusChanges.Clear();
             _fakeIpResults.Clear();
-            ClearCollection(IncomingPackets);
+            ReturnPackets(IncomingPackets);
 
             _socketManager = null;
             _currentReceivedPackets = null;

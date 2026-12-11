@@ -335,7 +335,7 @@ namespace Nucleus.Integrations.Facepunch
             FacepunchServerSocket serverSocket = _facepunchSockets.ServerSocket;
             serverSocket.RecycleConnectionUnlessListening();
 
-            ClearCollection(IncomingPackets);
+            ReturnPackets(IncomingPackets);
 
             // A peer running its own server only ever joins that server, so a target left over from an earlier join is ignored rather than dialled.
             if (serverSocket.IsListening)
@@ -510,7 +510,7 @@ namespace Nucleus.Integrations.Facepunch
         private void ReleaseLoopback()
         {
             _isLoopback = false;
-            ClearCollection(IncomingPackets);
+            ReturnPackets(IncomingPackets);
 
             _facepunchSockets.ServerSocket.UnpairLoopbackClient();
         }
@@ -644,7 +644,7 @@ namespace Nucleus.Integrations.Facepunch
             StopConnectTimeout();
             _statusChanges.Clear();
             _expiredConnectNumbers.Clear();
-            ClearCollection(IncomingPackets);
+            ReturnPackets(IncomingPackets);
 
             _connectionManager = null;
             _currentReceivedPackets = null;
