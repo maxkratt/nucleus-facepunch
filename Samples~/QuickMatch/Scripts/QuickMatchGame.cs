@@ -92,9 +92,9 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch
         /// </summary>
         private void Awake()
         {
-            if (_steamBootstrap == null || _unityTransportManager == null || _facepunchTransport == null || NucleusUnity.BoundCoreManager is null || !_steamBootstrap.IsSteamInitialized)
+            if (_steamBootstrap == null || _unityTransportManager == null || _facepunchTransport == null || NucleusUnity.CoreManager is null || !_steamBootstrap.IsSteamInitialized)
             {
-                Debug.LogError($"[{nameof(QuickMatchGame)}] needs its [{nameof(SteamBootstrap)}], [{nameof(UnityTransportManager)}] and [{nameof(FacepunchTransport)}] set, a bound CoreManager and Steam running.");
+                Debug.LogError($"[{nameof(QuickMatchGame)}] needs its [{nameof(SteamBootstrap)}], [{nameof(UnityTransportManager)}] and [{nameof(FacepunchTransport)}] set, a CoreManager and Steam running.");
                 enabled = false;
 
                 return;
@@ -105,8 +105,8 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch
 
             _facepunchTransport.ClientAdmissionFilter = OnClientAdmission;
 
-            _transportManager = NucleusUnity.BoundCoreManager.TransportManager;
-            _clientManager = NucleusUnity.BoundCoreManager.ClientManager;
+            _transportManager = NucleusUnity.CoreManager.TransportManager;
+            _clientManager = NucleusUnity.CoreManager.ClientManager;
             _transportManager.ConnectionLocalStateChanged += OnConnectionLocalStateChanged;
             _clientManager.LocalClientAuthenticated += OnLocalClientAuthenticated;
             _steamBootstrap.SteamShutdownStarted += OnSteamShutdownStarted;

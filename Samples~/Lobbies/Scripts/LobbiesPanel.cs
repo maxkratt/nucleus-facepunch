@@ -172,9 +172,9 @@ namespace Nucleus.Integrations.Facepunch.Samples.Lobbies
         /// </summary>
         private void Awake()
         {
-            if (_steamBootstrap == null || _unityTransportManager == null || _facepunchTransport == null || NucleusUnity.BoundCoreManager is null)
+            if (_steamBootstrap == null || _unityTransportManager == null || _facepunchTransport == null || NucleusUnity.CoreManager is null)
             {
-                Debug.LogError($"[{nameof(LobbiesPanel)}] needs its [{nameof(SteamBootstrap)}], [{nameof(UnityTransportManager)}] and [{nameof(FacepunchTransport)}] set, and a bound CoreManager.");
+                Debug.LogError($"[{nameof(LobbiesPanel)}] needs its [{nameof(SteamBootstrap)}], [{nameof(UnityTransportManager)}] and [{nameof(FacepunchTransport)}] set, and a CoreManager.");
                 enabled = false;
 
                 return;
@@ -188,7 +188,7 @@ namespace Nucleus.Integrations.Facepunch.Samples.Lobbies
                 return;
             }
 
-            _transportManager = NucleusUnity.BoundCoreManager.TransportManager;
+            _transportManager = NucleusUnity.CoreManager.TransportManager;
             _transportManager.ConnectionLocalStateChanged += OnConnectionLocalStateChanged;
             _steamBootstrap.SteamShutdownStarted += OnSteamShutdownStarted;
 
