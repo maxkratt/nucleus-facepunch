@@ -92,6 +92,13 @@ namespace Nucleus.Integrations.Facepunch.Samples
         [SerializeField]
         [Tooltip("The game's description, shown in Steam's server browser.")]
         private string _gameServerDescription = "Nucleus Facepunch sample";
+        /// <summary>
+        /// The game's version the game server reports, as four numbers with dots between them.
+        /// </summary>
+        /// <remarks>Steam leaves a server whose version has fewer parts, such as Unity's <c>1.0</c>, out of its internet list and reports no error.</remarks>
+        [SerializeField]
+        [Tooltip("The game's version, as four numbers such as 1.0.0.0. Steam leaves a server with fewer out of its internet list.")]
+        private string _gameServerVersion = "1.0.0.0";
 
         /// <summary>
         /// The scene's transport manager, stopped before Steam shuts down, or <see langword="null"/> when the scene has none.
@@ -176,7 +183,7 @@ namespace Nucleus.Integrations.Facepunch.Samples
                 GamePort = _gameServerPort,
                 QueryPort = _gameServerQueryPort,
                 Secure = true,
-                VersionString = Application.version
+                VersionString = _gameServerVersion
             };
 
             try

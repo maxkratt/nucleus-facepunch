@@ -1,5 +1,8 @@
 # Changelog
 
+## Nucleus Facepunch.Steamworks 0.5.3
+- Dedicated Server sample: Steam's internet list now shows the server. Steam leaves out a server whose version does not have four parts, and the sample sent Unity's own version. `SteamBootstrap` now has a Game Server Version field, `1.0.0.0` by default.
+
 ## Nucleus Facepunch.Steamworks 0.5.2
 Works with Nucleus 0.7.0.
 - Removing the transport from a handler raised while a server or a host's own client is starting or stopping no longer throws a `NullReferenceException`. A start reports failure instead.

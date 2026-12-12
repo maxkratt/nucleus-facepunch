@@ -27,7 +27,7 @@ Confirm any API against the source in the package (`Packages/com.maxkratt.nucleu
 
 - There is no Game Server toggle: the transport uses `SteamClient` when it is valid, else `SteamServer`. A process wanting both must `SteamClient.Init` first; the other order throws `VersionMismatch`.
 - A host calls `StartHostAsync()`; its own client pairs in process whatever `RemoteSteamId` holds. A pure client sets `RemoteSteamId` or `RemoteAddress` on the component (both write through and apply at the next start), then calls `StartClientAsync()`.
-- A dedicated server needs `SteamServer.Init(appId, init, false)` (with a mod directory and description set), `SteamServer.LogOnAnonymous()` and `SteamServer.RunCallbacks()` every frame. Facepunch has no logon by login token, so its SteamID changes every run; advertise it in the server list or a fake address, never a stored SteamID.
+- A dedicated server needs `SteamServer.Init(appId, init, false)` (with a mod directory, a description and a four-part `VersionString` such as `1.0.0.0` set; Steam leaves a server with a shorter version out of its internet list without an error), `SteamServer.LogOnAnonymous()` and `SteamServer.RunCallbacks()` every frame. Facepunch has no logon by login token, so its SteamID changes every run; advertise it in the server list or a fake address, never a stored SteamID.
 - `SteamId` between two machines needs two Steam accounts. One account across two processes needs `IpAddress`.
 - `SteamId` links are not relay only: Facepunch exposes no setting for it, so players may connect directly and learn each other's IP addresses. Use `FakeIp` behind a game server where that matters.
 

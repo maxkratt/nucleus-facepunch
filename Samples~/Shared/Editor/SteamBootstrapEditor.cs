@@ -35,6 +35,7 @@ namespace Nucleus.Integrations.Facepunch.Samples.Editor
                     EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerQueryPort"));
                     EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerModDirectory"));
                     EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerDescription"));
+                    EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerVersion"));
                 }
             }
 
