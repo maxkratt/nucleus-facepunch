@@ -145,7 +145,7 @@ namespace Nucleus.Integrations.Facepunch
             List<Connection> sessionConnections = new(_sessionSteamIdsByConnection.Keys);
 
             foreach (Connection sessionConnection in sessionConnections)
-                EndSession(sessionConnection);
+                StopSession(sessionConnection);
 
             _awaitingTicketSteamIdsByConnection.Clear();
             CancelOwnTicket();
@@ -199,7 +199,7 @@ namespace Nucleus.Integrations.Facepunch
 
             // A ticket from a client already past this step, or from one this authenticator never saw connect, is ignored.
             if (connection is not null && _awaitingTicketSteamIdsByConnection.Remove(connection, out ulong steamId))
-                BeginSession(connection, steamId, ticketSegment);
+                StartSession(connection, steamId, ticketSegment);
 
             // Steam copies the ticket when the session begins, so the pooled array can go back now.
             if (messageContext.IsDeserialized && ticketSegment.Array is not null)
@@ -213,7 +213,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <param name="steamId">The SteamID its link was authenticated as.</param>
         /// <param name="ticketSegment">The ticket it sent, valid only for this call.</param>
         /// <remarks>Facepunch reads the whole array it is given, so the ticket is copied to its exact length.</remarks>
-        private void BeginSession(Connection connection, ulong steamId, ArraySegment<byte> ticketSegment)
+        private void StartSession(Connection connection, ulong steamId, ArraySegment<byte> ticketSegment)
         {
             if (ticketSegment.Array is null || ticketSegment.Count == 0)
             {
@@ -284,7 +284,7 @@ namespace Nucleus.Integrations.Facepunch
                 return;
             }
 
-            EndSession(connection);
+            StopSession(connection);
             Deny(connection, steamId, $"was refused by Steam: [{authResponse}]");
         }
 
@@ -312,7 +312,7 @@ namespace Nucleus.Integrations.Facepunch
         private void OnClientDisconnecting(Connection connection)
         {
             _awaitingTicketSteamIdsByConnection.Remove(connection);
-            EndSession(connection);
+            StopSession(connection);
         }
 
         /// <summary>
@@ -417,7 +417,7 @@ namespace Nucleus.Integrations.Facepunch
         /// Ends a client's auth session, if it has one.
         /// </summary>
         /// <param name="connection">The client.</param>
-        private void EndSession(Connection connection)
+        private void StopSession(Connection connection)
         {
             if (!_sessionSteamIdsByConnection.Remove(connection, out ulong steamId))
                 return;
