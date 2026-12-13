@@ -139,7 +139,7 @@ namespace Nucleus.Integrations.Facepunch.Samples
         /// </remarks>
         protected override void OnControllerChanged(Connection previousControllerConnection, Connection currentControllerConnection)
         {
-            if (!IsStarted(Invoker.Server))
+            if (!IsStarted(NetworkRole.Server))
                 return;
 
             StopFollowingSteamIds();
@@ -232,7 +232,7 @@ namespace Nucleus.Integrations.Facepunch.Samples
         {
             ulong steamId = Component.SteamId.Value;
 
-            if (steamId == FacepunchSockets.UnsetSteamId || !IsStarted(Invoker.Client))
+            if (steamId == FacepunchSockets.UnsetSteamId || !IsStarted(NetworkRole.Client))
             {
                 SetDisplayName(string.Empty);
 

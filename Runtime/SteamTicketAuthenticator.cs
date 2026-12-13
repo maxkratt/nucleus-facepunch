@@ -294,7 +294,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <param name="connectionStateChange">The state change that was raised.</param>
         private void OnConnectionLocalStateChanged(ConnectionStateChange connectionStateChange)
         {
-            if (connectionStateChange.IsRemoteStateChange || connectionStateChange.Invoker is not Invoker.Client)
+            if (connectionStateChange.IsRemoteStateChange || connectionStateChange.NetworkRole is not NetworkRole.Client)
                 return;
 
             LocalConnectionState localConnectionState = connectionStateChange.Connection.LocalState;

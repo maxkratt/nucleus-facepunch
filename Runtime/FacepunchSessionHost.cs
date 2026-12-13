@@ -58,10 +58,10 @@ namespace Nucleus.Integrations.Facepunch
         }
 
         /// <inheritdoc/>
-        public bool IsHostingLinkUp => IsLinkUp(Invoker.Server);
+        public bool IsHostingLinkUp => IsLinkUp(NetworkRole.Server);
 
         /// <inheritdoc/>
-        public bool IsJoinedLinkUp => IsLinkUp(Invoker.Client);
+        public bool IsJoinedLinkUp => IsLinkUp(NetworkRole.Client);
 
         /// <summary>
         /// The address other peers reach this peer's server at when peers are addressed by IP address, such as a public address with a
@@ -136,7 +136,7 @@ namespace Nucleus.Integrations.Facepunch
             if (!TryGetHostedCredential(out string hostedCredential))
                 return SessionHostResult.LocalFailure;
 
-            if (await _facepunchSockets.ConnectAsync(Invoker.Server) is not ConnectionStateChangeResult.Success)
+            if (await _facepunchSockets.ConnectAsync(NetworkRole.Server) is not ConnectionStateChangeResult.Success)
                 return SessionHostResult.LocalFailure;
 
             _hostedCredential = hostedCredential;
@@ -185,7 +185,7 @@ namespace Nucleus.Integrations.Facepunch
             /* Steam carrying the far end's refusal back is the one thing a directory should hear: the host is not there, or will not have
              * this peer. A host that never answered is left to the directory, which stops hearing its heartbeat anyway, so a peer whose own
              * line dropped never has a healthy host challenged. */
-            return _facepunchSockets.IsLastConnectRefused ? SessionHostResult.CredentialUnreachable : SessionHostResult.LocalFailure;
+            return _facepunchSockets.IsLastConnectRefused ? SessionHostResult.CredentialRefused : SessionHostResult.LocalFailure;
         }
 
         /// <inheritdoc/>
@@ -194,15 +194,15 @@ namespace Nucleus.Integrations.Facepunch
             _hostedCredential = string.Empty;
 
             // A transport that has been shut down holds no sockets, and so nothing to stop.
-            if (_facepunchSockets.TryGetConnection(Invoker.Server, out Connection _))
-                await _facepunchSockets.DisconnectLocalConnectionAsync(Invoker.Server);
+            if (_facepunchSockets.TryGetConnection(NetworkRole.Server, out Connection _))
+                await _facepunchSockets.DisconnectLocalConnectionAsync(NetworkRole.Server);
         }
 
         /// <inheritdoc/>
         public async Task LeaveAsync()
         {
-            if (_facepunchSockets.TryGetConnection(Invoker.Client, out Connection _))
-                await _facepunchSockets.DisconnectLocalConnectionAsync(Invoker.Client);
+            if (_facepunchSockets.TryGetConnection(NetworkRole.Client, out Connection _))
+                await _facepunchSockets.DisconnectLocalConnectionAsync(NetworkRole.Client);
         }
 
         /// <summary>
@@ -224,7 +224,7 @@ namespace Nucleus.Integrations.Facepunch
 
             try
             {
-                if (await _facepunchSockets.ConnectAsync(Invoker.Server) is not ConnectionStateChangeResult.Success)
+                if (await _facepunchSockets.ConnectAsync(NetworkRole.Server) is not ConnectionStateChangeResult.Success)
                     return SessionHostResult.LocalFailure;
 
                 if (_facepunchSockets.ServerFakeAddress is null && !_facepunchSockets.IsServerFakeIpRefused)
@@ -279,14 +279,14 @@ namespace Nucleus.Integrations.Facepunch
 
             try
             {
-                connectionStateChangeResult = await _facepunchSockets.ConnectAsync(Invoker.Client);
+                connectionStateChangeResult = await _facepunchSockets.ConnectAsync(NetworkRole.Client);
             }
             finally
             {
                 _facepunchSockets.ConnectTimeoutMilliseconds = configuredTimeoutMilliseconds;
             }
 
-            if (connectionStateChangeResult is not ConnectionStateChangeResult.Success || !_facepunchSockets.TryGetConnection(Invoker.Client, out Connection connection))
+            if (connectionStateChangeResult is not ConnectionStateChangeResult.Success || !_facepunchSockets.TryGetConnection(NetworkRole.Client, out Connection connection))
                 return false;
 
             if (connection.LocalState is LocalConnectionState.Connected)
@@ -373,9 +373,9 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Returns whether one side of the transport is connected.
         /// </summary>
-        /// <param name="invoker">Which side to ask about.</param>
+        /// <param name="networkRole">Which side to ask about.</param>
         /// <returns><see langword="true"/> when that side is connected.</returns>
-        private bool IsLinkUp(Invoker invoker) => _facepunchSockets.TryGetConnection(invoker, out Connection connection) && connection.LocalState is LocalConnectionState.Connected;
+        private bool IsLinkUp(NetworkRole networkRole) => _facepunchSockets.TryGetConnection(networkRole, out Connection connection) && connection.LocalState is LocalConnectionState.Connected;
 
         /// <summary>
         /// Ends the wait for a fake address.
@@ -388,7 +388,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <param name="connectionStateChange">The state change that was raised.</param>
         private void OnConnectionLocalStateChanged(ConnectionStateChange connectionStateChange)
         {
-            if (connectionStateChange.IsRemoteStateChange || connectionStateChange.Invoker is not Invoker.Client || !ReferenceEquals(connectionStateChange.Connection, _joinConnection))
+            if (connectionStateChange.IsRemoteStateChange || connectionStateChange.NetworkRole is not NetworkRole.Client || !ReferenceEquals(connectionStateChange.Connection, _joinConnection))
                 return;
 
             LocalConnectionState localConnectionState = connectionStateChange.Connection.LocalState;

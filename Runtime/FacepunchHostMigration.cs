@@ -65,14 +65,14 @@ namespace Nucleus.Integrations.Facepunch
         /// <remarks>
         /// A server started the ordinary way opens its session the moment it starts and reads its address straight away. Over
         /// <see cref="FacepunchAddressing.FakeIp"/> that address is still <see langword="null"/> until Steam grants it, a few seconds later, so the open
-        /// fails with <see cref="SessionOpenResult.ServerAddressUnavailable"/>. This waits for the grant and then tries again, or
+        /// fails with <see cref="SessionOpenResult.HostedCredentialUnavailable"/>. This waits for the grant and then tries again, or
         /// tries at once when the grant has already landed by the time the failure is heard.
         /// </remarks>
         protected override void OnSessionOpenFailed(SessionOpenResult sessionOpenResult)
         {
             base.OnSessionOpenFailed(sessionOpenResult);
 
-            if (sessionOpenResult is not SessionOpenResult.ServerAddressUnavailable || _facepunchSockets is not { Addressing: FacepunchAddressing.FakeIp })
+            if (sessionOpenResult is not SessionOpenResult.HostedCredentialUnavailable || _facepunchSockets is not { Addressing: FacepunchAddressing.FakeIp })
                 return;
 
             // Unsubscribed first, so a second failure while waiting never subscribes twice.

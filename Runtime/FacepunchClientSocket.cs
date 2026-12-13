@@ -133,7 +133,7 @@ namespace Nucleus.Integrations.Facepunch
                 isLinkRefused = true;
 
                 Logger<FacepunchClientSocket>.LogError($"Steam refused a reliable message of [{refusedSend.MessageBytes}] bytes: [{refusedSend.Result}]. The link is closed, because the peers can no longer agree.");
-                _facepunchSockets.NotifySendFailed(Invoker.Client, _facepunchSockets.ServerSocket.Connection, Channel.Reliable, refusedSend.Result);
+                _facepunchSockets.NotifySendFailed(NetworkRole.Client, _facepunchSockets.ServerSocket.Connection, Channel.Reliable, refusedSend.Result);
             }
 
             refusedSends.Clear();
@@ -163,7 +163,7 @@ namespace Nucleus.Integrations.Facepunch
             if (_facepunchSockets is null)
                 return ConnectionStateChangeResult.Success;
 
-            FacepunchSockets.ChangeLocalStateToDisconnected(TransportManager, Invoker.Client, Connection);
+            FacepunchSockets.ChangeLocalStateToDisconnected(TransportManager, NetworkRole.Client, Connection);
 
             return ConnectionStateChangeResult.Success;
         }
@@ -248,7 +248,7 @@ namespace Nucleus.Integrations.Facepunch
             Channel channel = outgoingPacket.Channel;
 
             if (!_sendQueue.TrySend(_connectionManager.Connection, outgoingPacket, out Result result))
-                _facepunchSockets.NotifySendFailed(Invoker.Client, _facepunchSockets.ServerSocket.Connection, channel, result);
+                _facepunchSockets.NotifySendFailed(NetworkRole.Client, _facepunchSockets.ServerSocket.Connection, channel, result);
         }
 
         /// <inheritdoc/>
@@ -258,7 +258,7 @@ namespace Nucleus.Integrations.Facepunch
             if (_isLinkDropDue)
             {
                 CloseSteamConnection();
-                FacepunchSockets.ChangeLocalState(TransportManager, Invoker.Client, LocalConnectionState.Disconnected, Connection);
+                FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
 
                 return;
             }
@@ -311,7 +311,7 @@ namespace Nucleus.Integrations.Facepunch
             if (receivedPackets.Count > previousPacketCount && Connection.LocalState is LocalConnectionState.Connecting)
             {
                 StopConnectTimeout();
-                FacepunchSockets.ChangeLocalState(TransportManager, Invoker.Client, LocalConnectionState.Connected, Connection);
+                FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connected, Connection);
             }
         }
 
@@ -349,7 +349,7 @@ namespace Nucleus.Integrations.Facepunch
             if (IsTargetingSelf())
                 return StartLoopback(serverSocket);
 
-            if (!FacepunchSockets.ChangeLocalState(TransportManager, Invoker.Client, LocalConnectionState.Connecting, Connection))
+            if (!FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connecting, Connection))
                 return ConnectionStateChangeResult.UnspecifiedError;
 
             StartConnectTimeout();
@@ -383,7 +383,7 @@ namespace Nucleus.Integrations.Facepunch
             Logger<FacepunchClientSocket>.LogError($"Steam refused to connect to [{DescribeTarget()}].");
 
             StopConnectTimeout();
-            FacepunchSockets.ChangeLocalState(TransportManager, Invoker.Client, LocalConnectionState.Disconnected, Connection);
+            FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
 
             return ConnectionStateChangeResult.UnspecifiedError;
         }
@@ -448,13 +448,13 @@ namespace Nucleus.Integrations.Facepunch
                 return ConnectionStateChangeResult.UnspecifiedError;
             }
 
-            if (!TryDriveLocalStateTo(Invoker.Client, LocalConnectionState.Connected))
+            if (!TryDriveLocalStateTo(NetworkRole.Client, LocalConnectionState.Connected))
             {
                 // Game code raised by the walk can remove the transport, which stops this socket and returns it to its pool.
                 if (_facepunchSockets is null)
                     return ConnectionStateChangeResult.UnspecifiedError;
 
-                FacepunchSockets.ChangeLocalState(TransportManager, Invoker.Client, LocalConnectionState.Disconnected, Connection);
+                FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
 
                 return ConnectionStateChangeResult.UnspecifiedError;
             }
@@ -487,7 +487,7 @@ namespace Nucleus.Integrations.Facepunch
             {
                 case ConnectionState.Connected:
                     StopConnectTimeout();
-                    FacepunchSockets.ChangeLocalState(TransportManager, Invoker.Client, LocalConnectionState.Connected, Connection);
+                    FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connected, Connection);
 
                     break;
                 case ConnectionState.ClosedByPeer:

@@ -266,7 +266,7 @@ namespace Nucleus.Integrations.Facepunch.Samples.VoiceChat
             if (compressedVoice.Array is null)
                 return RpcRelayAction.Relay;
 
-            if (compressedVoice.Count > 0 && IsStarted(Invoker.Client) && !IsController(ControllerType.Client) && SteamClient.IsValid)
+            if (compressedVoice.Count > 0 && IsStarted(NetworkRole.Client) && !IsController(ControllerType.Client) && SteamClient.IsValid)
                 PlayVoice(compressedVoice);
 
             // Only a call read back from bytes holds a pooled array; a call that was never serialized holds the sender's own.

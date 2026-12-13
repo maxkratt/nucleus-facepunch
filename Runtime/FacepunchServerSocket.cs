@@ -63,7 +63,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// The socket id this peer's own client was admitted with, or <see cref="Connection.UnsetId"/> while it is not paired.
         /// </summary>
-        private uint _loopbackIdBySocket = Connection.UnsetId;
+        private uint _loopbackSocketId = Connection.UnsetId;
         /// <summary>
         /// Remote clients by the Steam connection carrying them.
         /// </summary>
@@ -112,7 +112,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Gives out the per-socket ids remote clients are known by, and takes back a departed client's id after a delay.
         /// </summary>
-        private readonly DelayedUIntPool _idBySocketPool = new(isOwnTimerEnabled: false);
+        private readonly DelayedUIntPool _socketIdPool = new(isOwnTimerEnabled: false);
         /// <summary>
         /// The key of this peer's own client, which has no Steam connection.
         /// </summary>
@@ -149,8 +149,8 @@ namespace Nucleus.Integrations.Facepunch
             _facepunchSockets = (FacepunchSockets)transport;
             LocalConnectionStateChanged += OnLocalConnectionStateChanged;
 
-            _idBySocketPool.OnRent();
-            _idBySocketPool.Initialize(IdReturnMinutes, firstRentedValue: Connection.UnsetId + 1);
+            _socketIdPool.OnRent();
+            _socketIdPool.Initialize(IdReturnMinutes, firstRentedValue: Connection.UnsetId + 1);
         }
 
         /// <summary>
@@ -176,7 +176,7 @@ namespace Nucleus.Integrations.Facepunch
                 _refusedSteamConnections.Add(steamConnection);
 
                 Logger<FacepunchServerSocket>.LogError($"Steam refused a reliable message of [{refusedSend.MessageBytes}] bytes: [{refusedSend.Result}]. The link is closed, because the peers can no longer agree.");
-                _facepunchSockets.NotifySendFailed(Invoker.Server, connection, Channel.Reliable, refusedSend.Result);
+                _facepunchSockets.NotifySendFailed(NetworkRole.Server, connection, Channel.Reliable, refusedSend.Result);
             }
 
             refusedSends.Clear();
@@ -211,7 +211,7 @@ namespace Nucleus.Integrations.Facepunch
             _steamConnectionsByConnection.Remove(loopbackConnection);
             ReturnPackets(IncomingPackets);
 
-            NotifyRemoteDisconnected(loopbackConnection, TakeLoopbackIdBySocket());
+            NotifyRemoteDisconnected(loopbackConnection, TakeLoopbackSocketId());
         }
 
         /// <summary>
@@ -274,7 +274,7 @@ namespace Nucleus.Integrations.Facepunch
         }
 
         /// <inheritdoc/>
-        protected override void SweepIdPools() => _idBySocketPool.Sweep();
+        protected override void SweepIdPools() => _socketIdPool.Sweep();
 
         /// <inheritdoc/>
         protected override Task<ConnectionStateChangeResult> ConnectAsync() => GetResultTask(Start());
@@ -319,7 +319,7 @@ namespace Nucleus.Integrations.Facepunch
             Channel channel = outgoingPacket.Channel;
 
             if (!_sendQueue.TrySend(steamConnection, outgoingPacket, out Result result))
-                _facepunchSockets.NotifySendFailed(Invoker.Server, receiver, channel, result);
+                _facepunchSockets.NotifySendFailed(NetworkRole.Server, receiver, channel, result);
         }
 
         /// <inheritdoc/>
@@ -359,12 +359,12 @@ namespace Nucleus.Integrations.Facepunch
             {
                 Logger<FacepunchServerSocket>.LogError($"Steam could not open a [{_facepunchSockets.Addressing}] listen socket.");
 
-                FacepunchSockets.ChangeLocalState(TransportManager, Invoker.Server, LocalConnectionState.Disconnected, Connection);
+                FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Server, LocalConnectionState.Disconnected, Connection);
 
                 return ConnectionStateChangeResult.UnspecifiedError;
             }
 
-            if (TryDriveLocalStateTo(Invoker.Server, LocalConnectionState.Connected))
+            if (TryDriveLocalStateTo(NetworkRole.Server, LocalConnectionState.Connected))
             {
                 Logger<FacepunchServerSocket>.LogInformation($"Steam server listening by [{_facepunchSockets.Addressing}].");
 
@@ -497,7 +497,7 @@ namespace Nucleus.Integrations.Facepunch
                 DisconnectRemoteClient(departingConnection, isLingering: false);
 
             ReleaseListenSocket();
-            FacepunchSockets.ChangeLocalStateToDisconnected(TransportManager, Invoker.Server, Connection);
+            FacepunchSockets.ChangeLocalStateToDisconnected(TransportManager, NetworkRole.Server, Connection);
 
             return ConnectionStateChangeResult.Success;
         }
@@ -527,7 +527,7 @@ namespace Nucleus.Integrations.Facepunch
                 // The host's own client is told its server dropped it, once what it was already sent has dispatched.
                 _facepunchSockets.ClientSocket.OnLoopbackDropped();
 
-                return NotifyRemoteDisconnected(connection, TakeLoopbackIdBySocket());
+                return NotifyRemoteDisconnected(connection, TakeLoopbackSocketId());
             }
 
             if (!FacepunchSockets.IsSteamShutDown())
@@ -543,7 +543,7 @@ namespace Nucleus.Integrations.Facepunch
             _sendQueue.Discard(steamConnection);
             FacepunchMessages.DiscardSplitPacket(_splitPackets, steamConnection);
 
-            return NotifyRemoteDisconnected(connection, connection.IdBySocket);
+            return NotifyRemoteDisconnected(connection, connection.SocketId);
         }
 
         /// <summary>
@@ -704,7 +704,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <remarks>Both maps are filled before the engine hears of the client, because admitting it runs its authentication synchronously, and the reply that admits it is sent from there.</remarks>
         private bool TryAdmitClient(SteamConnection steamConnection, ulong steamId)
         {
-            if (!_idBySocketPool.EnsureRent(out uint idBySocket))
+            if (!_socketIdPool.EnsureRent(out uint socketId))
             {
                 Logger<FacepunchServerSocket>.LogWarning($"Steam client [{steamId}] was refused: the server has no socket id to give it.");
 
@@ -718,12 +718,12 @@ namespace Nucleus.Integrations.Facepunch
             {
                 connection = _facepunchSockets.ClientSocket.Connection;
                 connection.SetRemoteAddress(steamId.ToString());
-                _loopbackIdBySocket = idBySocket;
+                _loopbackSocketId = socketId;
             }
             else
             {
                 connection = ResettableObjectPool<Connection>.Rent();
-                connection.Initialize(idBySocket, isEmulated: false, Transport, remoteAddress: steamId.ToString());
+                connection.Initialize(socketId, isEmulated: false, Transport, remoteAddress: steamId.ToString());
 
                 if (_isPerConnectionReceive)
                     _serverLinks[steamConnection] = new(this, steamConnection);
@@ -732,7 +732,7 @@ namespace Nucleus.Integrations.Facepunch
             _connectionsBySteamConnection[steamConnection] = connection;
             _steamConnectionsByConnection[connection] = steamConnection;
 
-            ConnectionStateChangeResult connectionStateChangeResult = TransportManager.SetRemoteConnectionStateAsConnected(idBySocket, connection);
+            ConnectionStateChangeResult connectionStateChangeResult = TransportManager.SetRemoteConnectionStateAsConnected(socketId, connection);
 
             if (connectionStateChangeResult is ConnectionStateChangeResult.Success)
                 return true;
@@ -742,13 +742,13 @@ namespace Nucleus.Integrations.Facepunch
             _connectionsBySteamConnection.Remove(steamConnection);
             _steamConnectionsByConnection.Remove(connection);
             _serverLinks.Remove(steamConnection);
-            _idBySocketPool.ReturnUnsafe(idBySocket);
+            _socketIdPool.ReturnUnsafe(socketId);
 
             // Borrowed from the client socket, which alone returns it to the pool, so it is released rather than pooled.
             if (isLoopback)
             {
-                _loopbackIdBySocket = Connection.UnsetId;
-                connection.ReleaseServerRole();
+                _loopbackSocketId = Connection.UnsetId;
+                connection.ReleaseRosterEntry();
             }
             else
             {
@@ -762,12 +762,12 @@ namespace Nucleus.Integrations.Facepunch
         /// Takes the socket id this peer's own client was admitted with.
         /// </summary>
         /// <returns>The id, or <see cref="Connection.UnsetId"/> when it was not paired.</returns>
-        private uint TakeLoopbackIdBySocket()
+        private uint TakeLoopbackSocketId()
         {
-            uint idBySocket = _loopbackIdBySocket;
-            _loopbackIdBySocket = Connection.UnsetId;
+            uint socketId = _loopbackSocketId;
+            _loopbackSocketId = Connection.UnsetId;
 
-            return idBySocket;
+            return socketId;
         }
 
         /// <summary>
@@ -803,14 +803,14 @@ namespace Nucleus.Integrations.Facepunch
         /// Tells the engine a remote client has gone, and returns its socket id once the engine has let it go.
         /// </summary>
         /// <param name="connection">The departed client.</param>
-        /// <param name="idBySocket">The id the client was admitted with, read before the engine may recycle the Connection.</param>
+        /// <param name="socketId">The id the client was admitted with, read before the engine may recycle the Connection.</param>
         /// <returns>The result of the state change.</returns>
-        private ConnectionStateChangeResult NotifyRemoteDisconnected(Connection connection, uint idBySocket)
+        private ConnectionStateChangeResult NotifyRemoteDisconnected(Connection connection, uint socketId)
         {
             ConnectionStateChangeResult connectionStateChangeResult = SetRemoteConnectionStateAsDisconnected(connection);
 
             if (connectionStateChangeResult is ConnectionStateChangeResult.Success && TransportManager is not null)
-                _idBySocketPool.ReturnUnsafe(idBySocket);
+                _socketIdPool.ReturnUnsafe(socketId);
 
             return connectionStateChangeResult;
         }
@@ -832,7 +832,7 @@ namespace Nucleus.Integrations.Facepunch
                 return;
 
             _steamConnectionsByConnection.Remove(connection);
-            NotifyRemoteDisconnected(connection, connection.IdBySocket);
+            NotifyRemoteDisconnected(connection, connection.SocketId);
         }
 
         /// <summary>
@@ -843,7 +843,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <param name="isServerStarted">True when this peer's server is running.</param>
         private void OnLocalConnectionStateChanged(ConnectionStateChange connectionStateChange, LocalConnectionState localConnectionState, bool isServerStarted)
         {
-            if (connectionStateChange.Invoker is not Invoker.Client || localConnectionState is not LocalConnectionState.Disconnected)
+            if (connectionStateChange.NetworkRole is not NetworkRole.Client || localConnectionState is not LocalConnectionState.Disconnected)
                 return;
 
             if (!_connectionsBySteamConnection.TryGetValue(LoopbackSteamConnection, out Connection loopbackConnection) || !ReferenceEquals(connectionStateChange.Connection, loopbackConnection))
@@ -878,7 +878,7 @@ namespace Nucleus.Integrations.Facepunch
             if (TransportManager is not null)
                 LocalConnectionStateChanged -= OnLocalConnectionStateChanged;
 
-            _idBySocketPool.OnReturn();
+            _socketIdPool.OnReturn();
 
             _connectionsBySteamConnection.Clear();
             _steamConnectionsByConnection.Clear();
@@ -897,7 +897,7 @@ namespace Nucleus.Integrations.Facepunch
             _isPerConnectionReceive = false;
             _fakeIpDeadlineTimestamp = UnsetTimestamp;
             IsFakeIpRefused = false;
-            _loopbackIdBySocket = Connection.UnsetId;
+            _loopbackSocketId = Connection.UnsetId;
             _facepunchSockets = null;
 
             base.OnReturn();

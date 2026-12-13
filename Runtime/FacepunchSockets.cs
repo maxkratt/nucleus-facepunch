@@ -67,11 +67,11 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Handler for the <see cref="SendFailed"/> event.
         /// </summary>
-        /// <param name="invoker">Which half of this transport was sending.</param>
+        /// <param name="networkRole">Which half of this transport was sending.</param>
         /// <param name="connection">Who the message was for: the client on a server, or the server's Connection on a client.</param>
         /// <param name="channel">The channel it was sent on.</param>
         /// <param name="result">Steam's reason for refusing it.</param>
-        public delegate void SendFailedHandler(Invoker invoker, Connection connection, Channel channel, Result result);
+        public delegate void SendFailedHandler(NetworkRole networkRole, Connection connection, Channel channel, Result result);
         /// <summary>
         /// How the server is reached, and so how a client dials it.
         /// </summary>
@@ -520,18 +520,18 @@ namespace Nucleus.Integrations.Facepunch
         /// Changes a socket's local Connection state, logging when the engine refuses.
         /// </summary>
         /// <param name="transportManager">The socket's TransportManager.</param>
-        /// <param name="invoker">The role to move.</param>
+        /// <param name="networkRole">The role to move.</param>
         /// <param name="localConnectionState">The state to move to.</param>
         /// <param name="connection">The role's Connection.</param>
         /// <returns><see langword="true"/> when the role is in that state afterwards.</returns>
-        internal static bool ChangeLocalState(TransportManager transportManager, Invoker invoker, LocalConnectionState localConnectionState, Connection connection)
+        internal static bool ChangeLocalState(TransportManager transportManager, NetworkRole networkRole, LocalConnectionState localConnectionState, Connection connection)
         {
-            ConnectionStateChangeResult connectionStateChangeResult = transportManager.ChangeLocalConnectionState(invoker, localConnectionState, connection);
+            ConnectionStateChangeResult connectionStateChangeResult = transportManager.ChangeLocalConnectionState(networkRole, localConnectionState, connection);
 
             if (connectionStateChangeResult is ConnectionStateChangeResult.Success or ConnectionStateChangeResult.AlreadyInState)
                 return true;
 
-            Logger<FacepunchSockets>.LogError($"The {invoker} could not be moved to [{localConnectionState}]: [{connectionStateChangeResult}].");
+            Logger<FacepunchSockets>.LogError($"The {networkRole} could not be moved to [{localConnectionState}]: [{connectionStateChangeResult}].");
 
             return false;
         }
@@ -540,18 +540,18 @@ namespace Nucleus.Integrations.Facepunch
         /// Walks a socket's local Connection down through disconnecting to disconnected, unless it is already there.
         /// </summary>
         /// <param name="transportManager">The socket's TransportManager.</param>
-        /// <param name="invoker">The role to move.</param>
+        /// <param name="networkRole">The role to move.</param>
         /// <param name="connection">The role's Connection.</param>
-        internal static void ChangeLocalStateToDisconnected(TransportManager transportManager, Invoker invoker, Connection connection)
+        internal static void ChangeLocalStateToDisconnected(TransportManager transportManager, NetworkRole networkRole, Connection connection)
         {
             if (connection.LocalState is LocalConnectionState.Disconnected)
                 return;
 
             // Connecting goes straight down: passing through Disconnecting is for a link that was up.
             if (connection.LocalState is LocalConnectionState.Connected)
-                ChangeLocalState(transportManager, invoker, LocalConnectionState.Disconnecting, connection);
+                ChangeLocalState(transportManager, networkRole, LocalConnectionState.Disconnecting, connection);
 
-            ChangeLocalState(transportManager, invoker, LocalConnectionState.Disconnected, connection);
+            ChangeLocalState(transportManager, networkRole, LocalConnectionState.Disconnected, connection);
         }
 
         /// <summary>
@@ -724,11 +724,11 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Counts a message Steam refused and raises <see cref="SendFailed"/>, keeping a handler that throws from breaking the send it was raised from.
         /// </summary>
-        /// <param name="invoker">Which half of this transport was sending.</param>
+        /// <param name="networkRole">Which half of this transport was sending.</param>
         /// <param name="connection">Who the message was for.</param>
         /// <param name="channel">The channel it was sent on.</param>
         /// <param name="result">Steam's reason for refusing it.</param>
-        internal void NotifySendFailed(Invoker invoker, Connection connection, Channel channel, Result result)
+        internal void NotifySendFailed(NetworkRole networkRole, Connection connection, Channel channel, Result result)
         {
             if (channel is Channel.Reliable)
                 FailedReliableSendCount++;
@@ -737,7 +737,7 @@ namespace Nucleus.Integrations.Facepunch
 
             try
             {
-                SendFailed?.Invoke(invoker, connection, channel, result);
+                SendFailed?.Invoke(networkRole, connection, channel, result);
             }
             catch (Exception exception)
             {
@@ -898,7 +898,7 @@ namespace Nucleus.Integrations.Facepunch
             if (connectionStateChange.IsRemoteStateChange || connectionStateChange.Connection.LocalState is not LocalConnectionState.Disconnected)
                 return;
 
-            if (connectionStateChange.Invoker is Invoker.Server || !CoreManager.TransportManager.IsServerStarted)
+            if (connectionStateChange.NetworkRole is NetworkRole.Server || !CoreManager.TransportManager.IsServerStarted)
                 ForgetAllSteamIds();
         }
 

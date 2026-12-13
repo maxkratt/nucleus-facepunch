@@ -428,7 +428,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
             Assert.AreEqual(accountSteamId, sharedSteamId, "The first client learned the wrong SteamID.");
             Assert.IsTrue(secondClientFacepunchSockets.TryGetSteamId(firstClientId, out ulong _), "The late client never learned the earlier client's SteamID.");
 
-            yield return WaitForTask(secondClientTransportManager.Transports[0].DisconnectLocalConnectionAsync(Invoker.Client));
+            yield return WaitForTask(secondClientTransportManager.Transports[0].DisconnectLocalConnectionAsync(NetworkRole.Client));
             yield return WaitUntil(() => isSecondClientForgotten);
 
             Assert.IsTrue(isSecondClientForgotten, "The first client was never told the second client left.");
@@ -480,7 +480,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
 
             Transport clientTransport = clientTransportManager.Transports[0];
 
-            yield return WaitForTask(clientTransport.DisconnectLocalConnectionAsync(Invoker.Client));
+            yield return WaitForTask(clientTransport.DisconnectLocalConnectionAsync(NetworkRole.Client));
             yield return WaitUntil(() => !IsClientConnected(clientCoreManager) && !TryGetRemoteClientConnection(serverCoreManager, out Connection _));
 
             Assert.IsFalse(IsClientConnected(clientCoreManager), "The client was still connected after disconnecting.");
@@ -650,7 +650,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
                 yield return WaitUntil(() => _receivedPayloadCharacters == SecondClientPayloadCharacters);
                 Assert.AreEqual(SecondClientPayloadCharacters, _receivedPayloadCharacters, "The second client's message never reached the server.");
 
-                yield return WaitForTask(secondClientTransportManager.Transports[0].DisconnectLocalConnectionAsync(Invoker.Client));
+                yield return WaitForTask(secondClientTransportManager.Transports[0].DisconnectLocalConnectionAsync(NetworkRole.Client));
                 yield return WaitUntil(() => serverCoreManager.CoreManager.TransportManager.ActiveConnections.Count == 1);
                 Assert.AreEqual(1, serverCoreManager.CoreManager.TransportManager.ActiveConnections.Count, "The server still holds the client that left.");
 
@@ -1265,16 +1265,16 @@ namespace Nucleus.Integrations.Facepunch.Tests
         /// <summary>
         /// Counts a refusal the server raised, and every one that names anything but a full buffer for a remote client's unreliable message.
         /// </summary>
-        /// <param name="invoker">Which half was sending.</param>
+        /// <param name="networkRole">Which half was sending.</param>
         /// <param name="connection">Who the message was for.</param>
         /// <param name="channel">The channel it was sent on.</param>
         /// <param name="result">Steam's reason.</param>
-        private void OnSendFailed(Invoker invoker, Connection connection, Channel channel, Result result)
+        private void OnSendFailed(NetworkRole networkRole, Connection connection, Channel channel, Result result)
         {
             _sendFailedCount++;
             _sendFailedConnection = connection;
 
-            if (invoker is not Invoker.Server || channel is not Channel.Unreliable || result is not Result.LimitExceeded)
+            if (networkRole is not NetworkRole.Server || channel is not Channel.Unreliable || result is not Result.LimitExceeded)
                 _sendFailedOtherCount++;
         }
 

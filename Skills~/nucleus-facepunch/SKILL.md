@@ -59,7 +59,7 @@ The Lobbies sample (`LobbiesPanel`) shows the whole flow, including joining by t
 - Fake IP: a server started the ordinary way opens its session once Steam grants its address (seconds after the start), not at the start.
 - Fake IP: one grant per Steam start on app 480, so a peer promoted over Fake IP needs a fresh Steam start. A refused grant fails the attempt at once (`LocalFailure`).
 - Over SteamId a host's leave reaches peers seconds late and a crash only after the Idle Timeout; over `IpAddress` both are quick.
-- `FacepunchSessionHost(facepunchSockets)` is the `ISessionHost` for driving `NewfarmHostMigration` directly. A join refused by the host returns `CredentialUnreachable`; one nobody answers returns `LocalFailure` after the shorter of the budget and `ConnectTimeoutMilliseconds`.
+- `FacepunchSessionHost(facepunchSockets)` is the `ISessionHost` for driving `NewfarmHostMigration` directly. A join refused by the host returns `CredentialRefused`; one nobody answers returns `LocalFailure` after the shorter of the budget and `ConnectTimeoutMilliseconds`.
 
 ## Behaviour worth knowing
 

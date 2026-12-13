@@ -110,7 +110,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator HostMigration_JoinRefusedByTheHost_IsCredentialUnreachable_AndUnanswered_IsLocalFailure()
+        public IEnumerator HostMigration_JoinRefusedByTheHost_IsCredentialRefused_AndUnanswered_IsLocalFailure()
         {
             ushort port = ProbeFreeUdpPort();
             NewPeer("SteamHost", out UnityTransportManager hostTransportManager, out FacepunchTransport hostFacepunchTransport);
@@ -152,7 +152,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
                 LogAssert.ignoreFailingMessages = false;
             }
 
-            Assert.AreEqual(SessionHostResult.CredentialUnreachable, refusedTask.Result, "A join the host refused was not reported as the host's credential being unreachable.");
+            Assert.AreEqual(SessionHostResult.CredentialRefused, refusedTask.Result, "A join the host refused was not reported as the host's credential being unreachable.");
             Assert.AreEqual(SessionHostResult.LocalFailure, unansweredTask.Result, "A join nothing answered was blamed on the host.");
             Assert.Less(unansweredMilliseconds, UnansweredJoinTimeoutMilliseconds + ConnectTimeoutSlackMilliseconds, "A join nothing answered waited well past its budget.");
             Assert.AreEqual(FacepunchSockets.UnsetConnectTimeoutMilliseconds, joinerFacepunchSockets.ConnectTimeoutMilliseconds, "The join's budget was left on the transport.");
@@ -218,7 +218,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
             ushort promotedPort = isFirstPromoted ? firstSurvivorPort : secondSurvivorPort;
 
             Assert.AreEqual(NewfarmMigrationState.Hosting, promotedHostMigration.Migration.State, $"No survivor was promoted: the first is [{firstSurvivorHostMigration.Migration.State}], the second [{secondSurvivorHostMigration.Migration.State}].");
-            Assert.AreEqual(NewfarmMigrationState.Playing, rejoinedHostMigration.Migration.State, "The other survivor is not playing in the session.");
+            Assert.AreEqual(NewfarmMigrationState.Joined, rejoinedHostMigration.Migration.State, "The other survivor is not playing in the session.");
             Assert.IsTrue(IsClientAuthenticated(rejoinedCoreManager), "The other survivor was never admitted by the promoted peer.");
             Assert.AreEqual($"{LoopbackAddress}:{promotedPort}", ((FacepunchSockets)rejoinedTransportManager.Transports[0]).RemoteAddress, "The other survivor did not rejoin at the promoted peer's address.");
             Assert.AreEqual(promotedHostMigration.SessionId, rejoinedHostMigration.SessionId, "The survivors are not in the same session.");
@@ -270,7 +270,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
         /// <param name="rejoinedHostMigration">That survivor's host migration component.</param>
         /// <returns><see langword="true"/> once the first hosts and the second is playing and admitted.</returns>
         private static bool IsHandedOver(FacepunchHostMigration promotedHostMigration, UnityCoreManager rejoinedCoreManager, FacepunchHostMigration rejoinedHostMigration) =>
-            promotedHostMigration.Migration.State is NewfarmMigrationState.Hosting && rejoinedHostMigration.Migration.State is NewfarmMigrationState.Playing && IsClientAuthenticated(rejoinedCoreManager);
+            promotedHostMigration.Migration.State is NewfarmMigrationState.Hosting && rejoinedHostMigration.Migration.State is NewfarmMigrationState.Joined && IsClientAuthenticated(rejoinedCoreManager);
 
         /// <summary>
         /// Runs a directory on a free loopback port for the case, on its own thread.
