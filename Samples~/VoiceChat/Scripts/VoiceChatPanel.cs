@@ -102,12 +102,12 @@ namespace Nucleus.Integrations.Facepunch.Samples.VoiceChat
         /// </summary>
         private void OnGUI()
         {
-            SampleGUI.BeginPanel(_guiSkin, 364f, "Voice Chat");
+            SampleGUI.StartPanel(_guiSkin, 364f, "Voice Chat");
 
             if (!_steamBootstrap.IsSteamInitialized)
             {
                 GUILayout.Label("Steam is not running, so this peer cannot host or join.");
-                SampleGUI.EndPanel();
+                SampleGUI.StopPanel();
 
                 return;
             }
@@ -138,7 +138,7 @@ namespace Nucleus.Integrations.Facepunch.Samples.VoiceChat
                     Join();
             }
 
-            SampleGUI.EndPanel();
+            SampleGUI.StopPanel();
         }
 
         /// <summary>

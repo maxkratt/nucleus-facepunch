@@ -149,13 +149,13 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch
         /// </summary>
         private void OnGUI()
         {
-            SampleGUI.BeginPanel(_guiSkin, 360f, "Quick Match");
+            SampleGUI.StartPanel(_guiSkin, 360f, "Quick Match");
             GUILayout.Label(_statusText);
 
             if (GUILayout.Button("Leave match"))
                 ReturnToMenu("Left the match.");
 
-            SampleGUI.EndPanel();
+            SampleGUI.StopPanel();
         }
 
         /// <summary>

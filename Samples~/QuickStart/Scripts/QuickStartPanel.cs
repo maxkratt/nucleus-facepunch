@@ -102,12 +102,12 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickStart
         /// </summary>
         private void OnGUI()
         {
-            SampleGUI.BeginPanel(_guiSkin, 364f, "Quick Start");
+            SampleGUI.StartPanel(_guiSkin, 364f, "Quick Start");
 
             if (!_steamBootstrap.IsSteamInitialized)
             {
                 GUILayout.Label("Steam is not running, so this peer cannot host or join.");
-                SampleGUI.EndPanel();
+                SampleGUI.StopPanel();
 
                 return;
             }
@@ -136,7 +136,7 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickStart
                     Join();
             }
 
-            SampleGUI.EndPanel();
+            SampleGUI.StopPanel();
         }
 
         /// <summary>

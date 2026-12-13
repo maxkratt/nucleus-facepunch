@@ -149,12 +149,12 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch
         /// </summary>
         private void OnGUI()
         {
-            SampleGUI.BeginPanel(_guiSkin, 360f, "Quick Match");
+            SampleGUI.StartPanel(_guiSkin, 360f, "Quick Match");
 
             if (!_steamBootstrap.IsSteamInitialized)
             {
                 GUILayout.Label("Steam is not running, so this peer cannot find a match.");
-                SampleGUI.EndPanel();
+                SampleGUI.StopPanel();
 
                 return;
             }
@@ -174,7 +174,7 @@ namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch
                 Cancel();
             }
 
-            SampleGUI.EndPanel();
+            SampleGUI.StopPanel();
         }
 
         /// <summary>
