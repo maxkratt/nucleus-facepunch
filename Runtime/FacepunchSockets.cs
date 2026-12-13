@@ -55,7 +55,7 @@ namespace Nucleus.Integrations.Facepunch
         public delegate void SteamIdChangedHandler(uint connectionId, ulong steamId);
         /// <summary>
         /// Steam refused a message either half of this transport handed it, and the refusal was counted in
-        /// <see cref="RefusedReliableSendCount"/> or <see cref="RefusedUnreliableSendCount"/>.
+        /// <see cref="FailedReliableSendCount"/> or <see cref="FailedUnreliableSendCount"/>.
         /// </summary>
         /// <remarks>
         /// Raised on the network loop thread, from inside the send or the flush. A refused unreliable message is dropped; a refused reliable
@@ -156,11 +156,21 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// How many reliable sends Steam has refused since this transport was added, each of which closed its link.
         /// </summary>
-        public int RefusedReliableSendCount { get; private set; }
+        public int FailedReliableSendCount { get; private set; }
         /// <summary>
         /// How many unreliable sends Steam has refused since this transport was added, each of which was dropped.
         /// </summary>
-        public int RefusedUnreliableSendCount { get; private set; }
+        public int FailedUnreliableSendCount { get; private set; }
+        /// <summary>
+        /// The former name of <see cref="FailedReliableSendCount"/>.
+        /// </summary>
+        [Obsolete("RefusedReliableSendCount was renamed to FailedReliableSendCount; use FailedReliableSendCount instead.")]
+        public int RefusedReliableSendCount => FailedReliableSendCount;
+        /// <summary>
+        /// The former name of <see cref="FailedUnreliableSendCount"/>.
+        /// </summary>
+        [Obsolete("RefusedUnreliableSendCount was renamed to FailedUnreliableSendCount; use FailedUnreliableSendCount instead.")]
+        public int RefusedUnreliableSendCount => FailedUnreliableSendCount;
         /// <summary>
         /// The largest reliable packet the engine has handed this transport since it was added, in bytes.
         /// </summary>
@@ -346,12 +356,12 @@ namespace Nucleus.Integrations.Facepunch
         /// Reads Steam's live status of the link carrying a Connection.
         /// </summary>
         /// <param name="connection">A remote client on this peer's server, or, for its link to the server, this peer's own client Connection or its server Connection.</param>
-        /// <param name="linkStatus">The status, when there is a Steam link to read.</param>
+        /// <param name="steamConnectionStatus">The status, when there is a Steam link to read.</param>
         /// <returns><see langword="true"/> when the Connection rides a Steam link; the host's own client, paired in process, has none.</returns>
         /// <remarks>Facepunch allocates on every status read, 96 bytes on Mono and 192 on IL2CPP, so read it a few times a second rather than every frame.</remarks>
-        public bool TryGetLinkStatus(Connection connection, out SteamLinkStatus linkStatus)
+        public bool TryGetConnectionStatus(Connection connection, out SteamConnectionStatus steamConnectionStatus)
         {
-            linkStatus = default;
+            steamConnectionStatus = default;
 
             if (connection is null)
                 return false;
@@ -359,9 +369,25 @@ namespace Nucleus.Integrations.Facepunch
             // A client's server Connection is the server socket's own. The host's own client is both of these Connections at once, and
             // has no Steam link on either side.
             if (ClientSocket is not null && (connection == ClientSocket.Connection || connection == ServerSocket?.Connection))
-                return ClientSocket.TryGetLinkStatus(out linkStatus);
+                return ClientSocket.TryGetConnectionStatus(out steamConnectionStatus);
 
-            return ServerSocket is not null && ServerSocket.TryGetLinkStatus(connection, out linkStatus);
+            return ServerSocket is not null && ServerSocket.TryGetConnectionStatus(connection, out steamConnectionStatus);
+        }
+
+        /// <summary>
+        /// The former name of <see cref="TryGetConnectionStatus"/>.
+        /// </summary>
+        /// <param name="connection">The Connection to read, on either side.</param>
+        /// <param name="linkStatus">The status, when there is a Steam link to read.</param>
+        /// <returns><see langword="true"/> when the Connection rides a Steam link.</returns>
+        [Obsolete("TryGetLinkStatus was renamed to TryGetConnectionStatus; use TryGetConnectionStatus instead.")]
+        public bool TryGetLinkStatus(Connection connection, out SteamLinkStatus linkStatus)
+        {
+            bool isRead = TryGetConnectionStatus(connection, out SteamConnectionStatus steamConnectionStatus);
+
+            linkStatus = new(in steamConnectionStatus);
+
+            return isRead;
         }
 
         /// <summary>
@@ -532,17 +558,17 @@ namespace Nucleus.Integrations.Facepunch
         /// Reads Steam's live status of one link.
         /// </summary>
         /// <param name="steamConnection">The link.</param>
-        /// <param name="linkStatus">The status, when Steam is up to report one.</param>
+        /// <param name="steamConnectionStatus">The status, when Steam is up to report one.</param>
         /// <returns><see langword="true"/> when Steam reported the link's status.</returns>
-        internal static bool TryReadLinkStatus(SteamConnection steamConnection, out SteamLinkStatus linkStatus)
+        internal static bool TryReadConnectionStatus(SteamConnection steamConnection, out SteamConnectionStatus steamConnectionStatus)
         {
-            linkStatus = default;
+            steamConnectionStatus = default;
 
             if (steamConnection.Id == 0 || IsSteamShutDown())
                 return false;
 
             ConnectionStatus connectionStatus = steamConnection.QuickStatus();
-            linkStatus = new(in connectionStatus);
+            steamConnectionStatus = new(in connectionStatus);
 
             return true;
         }
@@ -705,9 +731,9 @@ namespace Nucleus.Integrations.Facepunch
         internal void NotifySendFailed(Invoker invoker, Connection connection, Channel channel, Result result)
         {
             if (channel is Channel.Reliable)
-                RefusedReliableSendCount++;
+                FailedReliableSendCount++;
             else
-                RefusedUnreliableSendCount++;
+                FailedUnreliableSendCount++;
 
             try
             {

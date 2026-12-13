@@ -243,13 +243,13 @@ namespace Nucleus.Integrations.Facepunch
         /// Reads Steam's live status of the link carrying a remote client.
         /// </summary>
         /// <param name="connection">The remote client.</param>
-        /// <param name="linkStatus">The status, when there is a Steam link to read.</param>
+        /// <param name="steamConnectionStatus">The status, when there is a Steam link to read.</param>
         /// <returns><see langword="true"/> when the client rides a Steam link; this peer's own client has none.</returns>
-        internal bool TryGetLinkStatus(Connection connection, out SteamLinkStatus linkStatus)
+        internal bool TryGetConnectionStatus(Connection connection, out SteamConnectionStatus steamConnectionStatus)
         {
-            linkStatus = default;
+            steamConnectionStatus = default;
 
-            return _steamConnectionsByConnection.TryGetValue(connection, out SteamConnection steamConnection) && FacepunchSockets.TryReadLinkStatus(steamConnection, out linkStatus);
+            return _steamConnectionsByConnection.TryGetValue(connection, out SteamConnection steamConnection) && FacepunchSockets.TryReadConnectionStatus(steamConnection, out steamConnectionStatus);
         }
 
         /// <summary>

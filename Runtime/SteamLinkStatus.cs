@@ -1,61 +1,60 @@
-using ConnectionStatus = Steamworks.Data.ConnectionStatus;
+using System;
 
 namespace Nucleus.Integrations.Facepunch
 {
     /// <summary>
-    /// Steam's live view of one link: its ping, its quality each way, its rates and what is still queued on it.
+    /// The former name of <see cref="SteamConnectionStatus"/>.
     /// </summary>
-    /// <remarks>Read through <see cref="FacepunchSockets.TryGetLinkStatus"/>. Steam measures these itself, beside the engine's own round trip time.</remarks>
+    [Obsolete("SteamLinkStatus was renamed to SteamConnectionStatus; use SteamConnectionStatus instead.")]
     public readonly struct SteamLinkStatus
     {
         /// <summary>
-        /// Steam's current estimate of the round trip time, in milliseconds.
+        /// The former name of <see cref="SteamConnectionStatus.PingMilliseconds"/>.
         /// </summary>
         public int PingMilliseconds { get; }
         /// <summary>
-        /// The share of packets this side received intact, from 0 to 1, or a negative value while Steam has no measurement.
+        /// The former name of <see cref="SteamConnectionStatus.LocalQuality"/>.
         /// </summary>
         public float LocalQuality { get; }
         /// <summary>
-        /// The share of packets the other side received intact, from 0 to 1, or a negative value while Steam has no measurement.
+        /// The former name of <see cref="SteamConnectionStatus.RemoteQuality"/>.
         /// </summary>
         public float RemoteQuality { get; }
         /// <summary>
-        /// The bytes a second currently sent.
+        /// The former name of <see cref="SteamConnectionStatus.OutBytesPerSecond"/>.
         /// </summary>
         public float OutBytesPerSecond { get; }
         /// <summary>
-        /// The bytes a second currently received.
+        /// The former name of <see cref="SteamConnectionStatus.InBytesPerSecond"/>.
         /// </summary>
         public float InBytesPerSecond { get; }
         /// <summary>
-        /// The reliable bytes queued and not yet sent.
+        /// The former name of <see cref="SteamConnectionStatus.PendingReliableBytes"/>.
         /// </summary>
-        /// <remarks>A figure that keeps growing means the link cannot keep up.</remarks>
         public uint PendingReliableBytes { get; }
         /// <summary>
-        /// The unreliable bytes queued and not yet sent.
+        /// The former name of <see cref="SteamConnectionStatus.PendingUnreliableBytes"/>.
         /// </summary>
         public uint PendingUnreliableBytes { get; }
         /// <summary>
-        /// The reliable bytes sent and not yet acknowledged.
+        /// The former name of <see cref="SteamConnectionStatus.SentUnacknowledgedReliableBytes"/>.
         /// </summary>
         public uint SentUnacknowledgedReliableBytes { get; }
 
         /// <summary>
-        /// Creates a new instance from Steam's own status.
+        /// Creates a new instance from the status under its current name.
         /// </summary>
-        /// <param name="connectionStatus">The status Steam reported.</param>
-        internal SteamLinkStatus(in ConnectionStatus connectionStatus)
+        /// <param name="steamConnectionStatus">The status to copy.</param>
+        internal SteamLinkStatus(in SteamConnectionStatus steamConnectionStatus)
         {
-            PingMilliseconds = connectionStatus.Ping;
-            LocalQuality = connectionStatus.ConnectionQualityLocal;
-            RemoteQuality = connectionStatus.ConnectionQualityRemote;
-            OutBytesPerSecond = connectionStatus.OutBytesPerSec;
-            InBytesPerSecond = connectionStatus.InBytesPerSec;
-            PendingReliableBytes = (uint)connectionStatus.PendingReliable;
-            PendingUnreliableBytes = (uint)connectionStatus.PendingUnreliable;
-            SentUnacknowledgedReliableBytes = (uint)connectionStatus.SentUnackedReliable;
+            PingMilliseconds = steamConnectionStatus.PingMilliseconds;
+            LocalQuality = steamConnectionStatus.LocalQuality;
+            RemoteQuality = steamConnectionStatus.RemoteQuality;
+            OutBytesPerSecond = steamConnectionStatus.OutBytesPerSecond;
+            InBytesPerSecond = steamConnectionStatus.InBytesPerSecond;
+            PendingReliableBytes = steamConnectionStatus.PendingReliableBytes;
+            PendingUnreliableBytes = steamConnectionStatus.PendingUnreliableBytes;
+            SentUnacknowledgedReliableBytes = steamConnectionStatus.SentUnacknowledgedReliableBytes;
         }
     }
 }

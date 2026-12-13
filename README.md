@@ -97,9 +97,9 @@ These live on `FacepunchSockets`, which `FacepunchTransport.FacepunchSockets` an
 - `SendFailed`, raised with `(Invoker, Connection, Channel, Result)` each time Steam refuses a message and the matching refused count goes up. A refused unreliable message is dropped; a refused reliable one closes its link once the handlers return. `Result.LimitExceeded` means the send buffer is full.
 - `ServerSteamId`, the SteamID of the server this peer runs, which clients set as their `RemoteSteamId`; `UnsetSteamId` (0) while it is not listening.
 - `ServerFakeAddress`, the address Steam grants a Fake IP server once it is ready. A game server's grant can come after its logon, seconds after the start; a slow grant is logged as a warning and applied when it arrives. It reads `null` again once the server stops; Steam grants one address per process, so a restarted server gets the same one back.
-- `TryGetLinkStatus(connection, out SteamLinkStatus)`, Steam's ping, connection quality and pending bytes for one link, as read-only properties. On a server, pass a remote client's Connection; on a client, either its own Connection or its server Connection. Facepunch allocates 96 to 192 bytes on each read, so poll it a few times a second, not every frame.
+- `TryGetConnectionStatus(connection, out SteamConnectionStatus)`, Steam's ping, connection quality and pending bytes for one link, as read-only properties. On a server, pass a remote client's Connection; on a client, either its own Connection or its server Connection. Facepunch allocates 96 to 192 bytes on each read, so poll it a few times a second, not every frame.
 - `SetNetworkConditions` simulates latency and loss through Steam's own settings, mid-session too. They are process wide, so the transport clears them from Steam when it shuts down, and the host's own client is never delayed: judge lag from a separate client.
-- `RefusedReliableSendCount`, `RefusedUnreliableSendCount`, `LargestReliablePacketBytes`, `LargestUnreliablePacketBytes` and `ServerReceiveMicroseconds`, for diagnostics.
+- `FailedReliableSendCount`, `FailedUnreliableSendCount`, `LargestReliablePacketBytes`, `LargestUnreliablePacketBytes` and `ServerReceiveMicroseconds`, for diagnostics.
 
 ### Launch arguments
 
@@ -144,7 +144,7 @@ A client that leaves a Steam ID server is dropped on the server 3 to 8 seconds l
 
 Needs Nucleus Pro. With a Free `Nucleus.dll` the component compiles, `ServerManager.IsHostMigrationAvailable` reads `false` and every session call returns `false`.
 
-Put `FacepunchHostMigration` beside `FacepunchTransport`; having it there turns host migration on. Start and join as usual: a server opens a session with the directory once it runs, every client that joins is told the session, and when the host leaves or crashes the directory elects a survivor, which starts hosting while the others rejoin it. `StartHostingSessionAsync`, `JoinSessionAsync(sessionId)` and `TrySurrenderHostingSession` drive the directory directly, and `SessionId` is what a player needs to find the session again. A Fake IP server opens its session once Steam grants its address, a few seconds after it starts.
+Put `FacepunchHostMigration` beside `FacepunchTransport`; having it there turns host migration on. Start and join as usual: a server opens a session with the directory once it runs, every client that joins is told the session, and when the host leaves or crashes the directory elects a survivor, which starts hosting while the others rejoin it. `StartHostingAsync`, `JoinAsync(sessionId)` and `TrySurrenderHosting` drive the directory directly, and `SessionId` is what a player needs to find the session again. A Fake IP server opens its session once Steam grants its address, a few seconds after it starts.
 
 | Setting | Default | What it does |
 |---|---|---|

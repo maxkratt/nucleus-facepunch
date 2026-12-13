@@ -583,10 +583,10 @@ namespace Nucleus.Integrations.Facepunch.Tests
                     peakMemoryBytes = Math.Max(peakMemoryBytes, GC.GetTotalMemory(forceFullCollection: false));
 
                     // A status read is a native call, so it is read every tenth frame.
-                    if (frameCount++ % 10 == 0 && serverFacepunchSockets.TryGetLinkStatus(remoteClientConnection, out SteamLinkStatus linkStatus))
+                    if (frameCount++ % 10 == 0 && serverFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus steamConnectionStatus))
                     {
-                        peakPendingReliableBytes = Math.Max(peakPendingReliableBytes, linkStatus.PendingReliableBytes);
-                        peakSendRateBytesPerSecond = Math.Max(peakSendRateBytesPerSecond, linkStatus.OutBytesPerSecond);
+                        peakPendingReliableBytes = Math.Max(peakPendingReliableBytes, steamConnectionStatus.PendingReliableBytes);
+                        peakSendRateBytesPerSecond = Math.Max(peakSendRateBytesPerSecond, steamConnectionStatus.OutBytesPerSecond);
                     }
 
                     ticksBeforeArrival = _receivedTickCount;
@@ -602,11 +602,11 @@ namespace Nucleus.Integrations.Facepunch.Tests
             }
 
             float arrivalSeconds = Time.realtimeSinceStartup - startSeconds;
-            Debug.Log($"[{nameof(FacepunchPlayTests)}] bulk join at [{latencyMilliseconds}] ms, floor raised [{isSendRateFloorRaised}]: [{_receivedBulkBytes}] bytes in [{arrivalSeconds:F2}] s over [{frameCount}] frames, peak send rate [{peakSendRateBytesPerSecond}] B/s, peak pending reliable [{peakPendingReliableBytes}] B, peak managed memory [{(peakMemoryBytes - baselineMemoryBytes) / (1024 * 1024)}] MiB over the baseline, [{ticksBeforeArrival}] unreliable messages received during the transfer, refused reliable [{serverFacepunchSockets.RefusedReliableSendCount}], refused unreliable [{serverFacepunchSockets.RefusedUnreliableSendCount}].");
+            Debug.Log($"[{nameof(FacepunchPlayTests)}] bulk join at [{latencyMilliseconds}] ms, floor raised [{isSendRateFloorRaised}]: [{_receivedBulkBytes}] bytes in [{arrivalSeconds:F2}] s over [{frameCount}] frames, peak send rate [{peakSendRateBytesPerSecond}] B/s, peak pending reliable [{peakPendingReliableBytes}] B, peak managed memory [{(peakMemoryBytes - baselineMemoryBytes) / (1024 * 1024)}] MiB over the baseline, [{ticksBeforeArrival}] unreliable messages received during the transfer, refused reliable [{serverFacepunchSockets.FailedReliableSendCount}], refused unreliable [{serverFacepunchSockets.FailedUnreliableSendCount}].");
 
             Assert.AreEqual(BulkMessageBytes, _receivedBulkBytes, "The world state did not arrive whole.");
             Assert.IsTrue(IsClientConnected(clientCoreManager), "The client's link dropped during the transfer.");
-            Assert.AreEqual(0, serverFacepunchSockets.RefusedReliableSendCount, "Steam refused a reliable send during the transfer.");
+            Assert.AreEqual(0, serverFacepunchSockets.FailedReliableSendCount, "Steam refused a reliable send during the transfer.");
             Assert.Greater(ticksBeforeArrival, 0, "No unreliable message reached the client during the transfer.");
         }
 
@@ -803,7 +803,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator RemoteClient_ByIpAddress_HasALinkStatusOnBothSides_AndTheHostsOwnClientHasNone()
+        public IEnumerator RemoteClient_ByIpAddress_HasAConnectionStatusOnBothSides_AndTheHostsOwnClientHasNone()
         {
             ushort port = ProbeFreeUdpPort();
             UnityCoreManager hostCoreManager = NewPeer("SteamHost", out UnityTransportManager hostTransportManager, out FacepunchTransport _);
@@ -843,10 +843,10 @@ namespace Nucleus.Integrations.Facepunch.Tests
             clientTransportManagerCore.TryGetServerConnection(out Connection serverConnection);
 
             Assert.IsNotNull(remoteClientConnection, "The host holds no remote client.");
-            Assert.IsTrue(hostFacepunchSockets.TryGetLinkStatus(remoteClientConnection, out SteamLinkStatus _), "The host read no link status for its remote client.");
-            Assert.IsTrue(clientFacepunchSockets.TryGetLinkStatus(clientConnection, out SteamLinkStatus _), "The client read no link status through its own Connection.");
-            Assert.IsTrue(clientFacepunchSockets.TryGetLinkStatus(serverConnection, out SteamLinkStatus _), "The client read no link status through its server Connection.");
-            Assert.IsFalse(hostFacepunchSockets.TryGetLinkStatus(ownClientConnection, out SteamLinkStatus _), "The host's own client, paired in process, read a Steam link status.");
+            Assert.IsTrue(hostFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus _), "The host read no link status for its remote client.");
+            Assert.IsTrue(clientFacepunchSockets.TryGetConnectionStatus(clientConnection, out SteamConnectionStatus _), "The client read no link status through its own Connection.");
+            Assert.IsTrue(clientFacepunchSockets.TryGetConnectionStatus(serverConnection, out SteamConnectionStatus _), "The client read no link status through its server Connection.");
+            Assert.IsFalse(hostFacepunchSockets.TryGetConnectionStatus(ownClientConnection, out SteamConnectionStatus _), "The host's own client, paired in process, read a Steam link status.");
         }
 
         /// <summary>
@@ -865,22 +865,22 @@ namespace Nucleus.Integrations.Facepunch.Tests
             MessageManager clientMessageManager = clientCoreManager.CoreManager.MessageManager;
             clientMessageManager.RegisterMessageHandler<SteamPlayTestPayload>(OnTickReceived);
 
-            serverFacepunchSockets.TryGetLinkStatus(remoteClientConnection, out SteamLinkStatus baselineLinkStatus);
-            int raisedPingMilliseconds = baselineLinkStatus.PingMilliseconds + (int)SimulatedLatencyMilliseconds * 3 / 2;
+            serverFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus baselineConnectionStatus);
+            int raisedPingMilliseconds = baselineConnectionStatus.PingMilliseconds + (int)SimulatedLatencyMilliseconds * 3 / 2;
 
             try
             {
                 serverFacepunchSockets.SetNetworkConditions(new NetworkConditions { LatencyMilliseconds = SimulatedLatencyMilliseconds });
 
                 yield return WaitUntil(() => IsPingAtLeast(serverFacepunchSockets, remoteClientConnection, raisedPingMilliseconds));
-                serverFacepunchSockets.TryGetLinkStatus(remoteClientConnection, out SteamLinkStatus raisedLinkStatus);
-                Assert.GreaterOrEqual(raisedLinkStatus.PingMilliseconds, raisedPingMilliseconds, $"Steam's ping rose from [{baselineLinkStatus.PingMilliseconds}] ms only to [{raisedLinkStatus.PingMilliseconds}] ms under [{SimulatedLatencyMilliseconds}] ms of simulated latency.");
+                serverFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus raisedConnectionStatus);
+                Assert.GreaterOrEqual(raisedConnectionStatus.PingMilliseconds, raisedPingMilliseconds, $"Steam's ping rose from [{baselineConnectionStatus.PingMilliseconds}] ms only to [{raisedConnectionStatus.PingMilliseconds}] ms under [{SimulatedLatencyMilliseconds}] ms of simulated latency.");
 
                 serverFacepunchSockets.SetNetworkConditions(networkConditions: null);
 
                 yield return WaitUntil(() => !IsPingAtLeast(serverFacepunchSockets, remoteClientConnection, raisedPingMilliseconds));
-                serverFacepunchSockets.TryGetLinkStatus(remoteClientConnection, out SteamLinkStatus clearedLinkStatus);
-                Assert.Less(clearedLinkStatus.PingMilliseconds, raisedPingMilliseconds, "Steam's ping stayed raised after the conditions were cleared.");
+                serverFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus clearedConnectionStatus);
+                Assert.Less(clearedConnectionStatus.PingMilliseconds, raisedPingMilliseconds, "Steam's ping stayed raised after the conditions were cleared.");
             }
             finally
             {
@@ -1074,8 +1074,8 @@ namespace Nucleus.Integrations.Facepunch.Tests
                 yield return WaitUntil(() => IsClientAuthenticated(clientCoreManager) && TryGetRemoteClientConnection(serverCoreManager, out Connection _));
                 Assert.IsTrue(TryGetRemoteClientConnection(serverCoreManager, out Connection remoteClientConnection), "The server holds no remote client.");
 
-                int refusedUnreliableSendCount = serverFacepunchSockets.RefusedUnreliableSendCount;
-                int refusedReliableSendCount = serverFacepunchSockets.RefusedReliableSendCount;
+                int failedUnreliableSendCount = serverFacepunchSockets.FailedUnreliableSendCount;
+                int failedReliableSendCount = serverFacepunchSockets.FailedReliableSendCount;
                 string text = new('x', RefusalPayloadCharacters);
 
                 for (int i = 0; i < RefusalMessageCount; i++)
@@ -1085,8 +1085,8 @@ namespace Nucleus.Integrations.Facepunch.Tests
                 yield return WaitUntil(() => _sendFailedCount > 0);
 
                 Assert.Greater(_sendFailedCount, 0, "Steam refused nothing, so the case forced no refusal.");
-                Assert.AreEqual(_sendFailedCount, serverFacepunchSockets.RefusedUnreliableSendCount - refusedUnreliableSendCount, "The refused unreliable count and the event disagree.");
-                Assert.AreEqual(refusedReliableSendCount, serverFacepunchSockets.RefusedReliableSendCount, "A reliable send was refused.");
+                Assert.AreEqual(_sendFailedCount, serverFacepunchSockets.FailedUnreliableSendCount - failedUnreliableSendCount, "The refused unreliable count and the event disagree.");
+                Assert.AreEqual(failedReliableSendCount, serverFacepunchSockets.FailedReliableSendCount, "A reliable send was refused.");
                 Assert.AreEqual(0, _sendFailedOtherCount, "An event named the wrong side, client or channel, or a reason other than a full buffer.");
                 Assert.AreSame(remoteClientConnection, _sendFailedConnection, "The event did not name the client the message was for.");
             }
@@ -1416,7 +1416,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
         {
             connection.SendMessage(Channel.Reliable, new SteamPlayTestPayload { Text = "ping" });
 
-            return serverFacepunchSockets.TryGetLinkStatus(connection, out SteamLinkStatus linkStatus) && linkStatus.PingMilliseconds >= pingMilliseconds;
+            return serverFacepunchSockets.TryGetConnectionStatus(connection, out SteamConnectionStatus steamConnectionStatus) && steamConnectionStatus.PingMilliseconds >= pingMilliseconds;
         }
 
         /// <summary>
