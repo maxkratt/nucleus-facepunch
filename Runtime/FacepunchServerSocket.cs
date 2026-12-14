@@ -147,7 +147,6 @@ namespace Nucleus.Integrations.Facepunch
             InitializeConnection();
 
             _facepunchSockets = (FacepunchSockets)transport;
-            LocalConnectionStateChanged += OnLocalConnectionStateChanged;
 
             _socketIdPool.OnRent();
             _socketIdPool.Initialize(IdReturnMinutes, firstRentedValue: Connection.UnsetId + 1);
@@ -835,18 +834,14 @@ namespace Nucleus.Integrations.Facepunch
             NotifyRemoteDisconnected(connection, connection.SocketId);
         }
 
-        /// <summary>
-        /// Unpairs this peer's own client when its link drops by any path other than this transport's own.
-        /// </summary>
-        /// <param name="connectionStateChange">The change.</param>
-        /// <param name="localConnectionState">The state the role moved to.</param>
-        /// <param name="isServerStarted">True when this peer's server is running.</param>
-        private void OnLocalConnectionStateChanged(ConnectionStateChange connectionStateChange, LocalConnectionState localConnectionState, bool isServerStarted)
+        /// <inheritdoc/>
+        /// <remarks>Unpairs this peer's own client when its link drops by any path other than this transport's own.</remarks>
+        protected override void OnLocalClientLinkStateChanged(Connection connection, LocalConnectionState localConnectionState)
         {
-            if (connectionStateChange.NetworkRole is not NetworkRole.Client || localConnectionState is not LocalConnectionState.Disconnected)
+            if (localConnectionState is not LocalConnectionState.Disconnected)
                 return;
 
-            if (!_connectionsBySteamConnection.TryGetValue(LoopbackSteamConnection, out Connection loopbackConnection) || !ReferenceEquals(connectionStateChange.Connection, loopbackConnection))
+            if (!_connectionsBySteamConnection.TryGetValue(LoopbackSteamConnection, out Connection loopbackConnection) || !ReferenceEquals(connection, loopbackConnection))
                 return;
 
             _facepunchSockets.ClientSocket.OnLoopbackDropped();
@@ -875,9 +870,6 @@ namespace Nucleus.Integrations.Facepunch
         /// <remarks>The socket is returned only after it has stopped. A remote client's Connection goes back to its pool through the TransportManager, so the maps are cleared rather than drained.</remarks>
         public override void OnReturn()
         {
-            if (TransportManager is not null)
-                LocalConnectionStateChanged -= OnLocalConnectionStateChanged;
-
             _socketIdPool.OnReturn();
 
             _connectionsBySteamConnection.Clear();
