@@ -87,7 +87,7 @@ namespace Nucleus.Integrations.Facepunch
             else
                 result = SendUnreliable(steamConnection, payload);
 
-            TransportManager.PacketOffloaded(outgoingPacket);
+            TransportManager.NotifyPacketOffloaded(outgoingPacket);
 
             return result is Result.OK or Result.NoConnection;
         }

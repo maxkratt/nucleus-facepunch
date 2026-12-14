@@ -293,7 +293,7 @@ namespace Nucleus.Integrations.Facepunch
         {
             if (outgoingPacket.Receiver is null || !_steamConnectionsByConnection.TryGetValue(outgoingPacket.Receiver, out SteamConnection steamConnection) || _departedSteamConnections.Contains(steamConnection))
             {
-                Nucleus.Managers.Transports.TransportManager.PacketFailed(outgoingPacket);
+                Nucleus.Managers.Transports.TransportManager.NotifyPacketFailed(outgoingPacket);
 
                 return;
             }
@@ -301,14 +301,14 @@ namespace Nucleus.Integrations.Facepunch
             if (steamConnection == LoopbackSteamConnection)
             {
                 _facepunchSockets.ClientSocket.EnqueueLoopbackPacket(new(CopyIntoOwnedPayload(outgoingPacket.Payload, out _), outgoingPacket.Channel, Connection));
-                Nucleus.Managers.Transports.TransportManager.PacketOffloaded(outgoingPacket);
+                Nucleus.Managers.Transports.TransportManager.NotifyPacketOffloaded(outgoingPacket);
 
                 return;
             }
 
             if (FacepunchSockets.IsSteamShutDown())
             {
-                Nucleus.Managers.Transports.TransportManager.PacketFailed(outgoingPacket);
+                Nucleus.Managers.Transports.TransportManager.NotifyPacketFailed(outgoingPacket);
 
                 return;
             }

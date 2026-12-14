@@ -230,16 +230,16 @@ namespace Nucleus.Integrations.Facepunch
             if (_isLoopback)
             {
                 if (State is LocalConnectionState.Connected && _facepunchSockets.ServerSocket.TryEnqueueLoopbackPacket(outgoingPacket))
-                    Nucleus.Managers.Transports.TransportManager.PacketOffloaded(outgoingPacket);
+                    Nucleus.Managers.Transports.TransportManager.NotifyPacketOffloaded(outgoingPacket);
                 else
-                    Nucleus.Managers.Transports.TransportManager.PacketFailed(outgoingPacket);
+                    Nucleus.Managers.Transports.TransportManager.NotifyPacketFailed(outgoingPacket);
 
                 return;
             }
 
             if (_connectionManager is null || _isLinkDropDue || Connection.LocalState is not LocalConnectionState.Connected || FacepunchSockets.IsSteamShutDown())
             {
-                Nucleus.Managers.Transports.TransportManager.PacketFailed(outgoingPacket);
+                Nucleus.Managers.Transports.TransportManager.NotifyPacketFailed(outgoingPacket);
 
                 return;
             }
