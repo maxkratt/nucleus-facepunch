@@ -58,7 +58,7 @@ namespace Nucleus.Integrations.Facepunch
                 _bindAddress = value;
 
                 if (FacepunchSockets is not null)
-                    FacepunchSockets.SetBindAddress(value);
+                    FacepunchSockets.TrySetBindAddress(value);
             }
         }
         /// <summary>
@@ -230,7 +230,7 @@ namespace Nucleus.Integrations.Facepunch
             FacepunchSockets.RemoteSteamId = _remoteSteamId;
             FacepunchSockets.RemoteAddress = _remoteAddress;
             FacepunchSockets.SetPort(_port);
-            FacepunchSockets.SetBindAddress(_bindAddress);
+            FacepunchSockets.TrySetBindAddress(_bindAddress);
             FacepunchSockets.Configuration.ConnectingTimeoutSeconds = _connectingTimeoutSeconds;
             FacepunchSockets.Configuration.ConnectedTimeoutSeconds = _idleTimeoutSeconds;
             FacepunchSockets.SetMaximumConnections(_maximumConnections);

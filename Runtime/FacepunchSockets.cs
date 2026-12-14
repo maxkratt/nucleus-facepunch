@@ -312,7 +312,7 @@ namespace Nucleus.Integrations.Facepunch
 
         /// <inheritdoc/>
         /// <remarks>Used only by a <see cref="FacepunchAddressing.IpAddress"/> server. Every other mode, and the client, lets Steam choose its local address.</remarks>
-        public override bool SetBindAddress(string bindAddress)
+        public override bool TrySetBindAddress(string bindAddress)
         {
             if (string.IsNullOrEmpty(bindAddress))
             {
@@ -526,7 +526,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <returns><see langword="true"/> when the role is in that state afterwards.</returns>
         internal static bool ChangeLocalState(TransportManager transportManager, NetworkRole networkRole, LocalConnectionState localConnectionState, Connection connection)
         {
-            ConnectionStateChangeResult connectionStateChangeResult = transportManager.ChangeLocalConnectionState(networkRole, localConnectionState, connection);
+            ConnectionStateChangeResult connectionStateChangeResult = transportManager.SetLocalConnectionState(networkRole, localConnectionState, connection);
 
             if (connectionStateChangeResult is ConnectionStateChangeResult.Success or ConnectionStateChangeResult.AlreadyInState)
                 return true;
