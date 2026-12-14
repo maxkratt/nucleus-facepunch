@@ -18,7 +18,7 @@ namespace Nucleus.Integrations.Facepunch
     /// SteamID; one addressed by IP address publishes <see cref="HostedAddress"/>, or its bind address when that is empty; one addressed by
     /// fake IP publishes the fake address Steam grants it when it takes over.
     /// Sessions need Nucleus Pro. This compiles in both editions, but with a Free <c>Nucleus.dll</c>
-    /// <see cref="Nucleus.Managers.Server.ServerManager.IsHostMigrationAvailable"/> reads <see langword="false"/> and every session call
+    /// <see cref="Nucleus.Managers.Server.ServerManager.IsHostMigrationAvailableInEdition"/> reads <see langword="false"/> and every session call
     /// returns <see langword="false"/>.
     /// </remarks>
     [RequireComponent(typeof(FacepunchTransport))]

@@ -53,7 +53,7 @@ The Lobbies sample (`LobbiesPanel`) shows the whole flow, including joining by t
 
 ## Host migration
 
-- Needs Nucleus Pro; with Free, `ServerManager.IsHostMigrationAvailable` is false and session calls return false.
+- Needs Nucleus Pro; with Free, `ServerManager.IsHostMigrationAvailableInEdition` is false and session calls return false.
 - Add `FacepunchHostMigration` beside `FacepunchTransport` (it requires one). It is the Steam subclass of Nucleus's `NetworkHostMigration`: set the directory (`DirectoryAddress`, `DirectoryPort`, the public `newfarm.nucleus-networking.com:47778` by default), then start and join as usual. A server opens a session once it runs, clients learn `SessionId` on joining, and when the host goes a survivor is elected and the rest rejoin it.
 - The new host's credential follows `Addressing`: its user SteamID; `HostedAddress` (else the Bind Address, else the machine's first IPv4) with the Port, at most 64 characters; or the fake address Steam grants it. Every peer must use the same `Addressing`.
 - Fake IP: a server started the ordinary way opens its session once Steam grants its address (seconds after the start), not at the start.

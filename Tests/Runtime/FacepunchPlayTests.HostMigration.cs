@@ -175,7 +175,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
 
             UnityCoreManager hostCoreManager = NewHostMigrationPeer("SteamHost", directoryPort, out UnityTransportManager hostTransportManager, out FacepunchHostMigration hostHostMigration);
 
-            if (!hostCoreManager.CoreManager.ServerManager.IsHostMigrationAvailable)
+            if (!hostCoreManager.CoreManager.ServerManager.IsHostMigrationAvailableInEdition)
                 Assert.Ignore("Host migration needs Nucleus Pro.");
 
             UnityCoreManager firstSurvivorCoreManager = NewHostMigrationPeer("SteamFirstSurvivor", directoryPort, out UnityTransportManager firstSurvivorTransportManager, out FacepunchHostMigration firstSurvivorHostMigration);
