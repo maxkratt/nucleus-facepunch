@@ -428,7 +428,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             Assert.AreEqual(accountSteamId, sharedSteamId, "The first client learned the wrong SteamID.");
             Assert.IsTrue(secondClientFacepunchSockets.TryGetSteamId(firstClientId, out ulong _), "The late client never learned the earlier client's SteamID.");
 
-            yield return WaitForTask(secondClientTransportManager.Transports[0].DisconnectLocalConnectionAsync(NetworkRole.Client));
+            yield return WaitForTask(secondClientTransportManager.Transports[0].DisconnectAsync(NetworkRole.Client));
             yield return WaitUntil(() => isSecondClientForgotten);
 
             Assert.IsTrue(isSecondClientForgotten, "The first client was never told the second client left.");
@@ -480,7 +480,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
 
             Transport clientTransport = clientTransportManager.Transports[0];
 
-            yield return WaitForTask(clientTransport.DisconnectLocalConnectionAsync(NetworkRole.Client));
+            yield return WaitForTask(clientTransport.DisconnectAsync(NetworkRole.Client));
             yield return WaitUntil(() => !IsClientConnected(clientCoreManager) && !TryGetRemoteClientConnection(serverCoreManager, out Connection _));
 
             Assert.IsFalse(IsClientConnected(clientCoreManager), "The client was still connected after disconnecting.");
@@ -650,7 +650,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
                 yield return WaitUntil(() => _receivedPayloadCharacters == SecondClientPayloadCharacters);
                 Assert.AreEqual(SecondClientPayloadCharacters, _receivedPayloadCharacters, "The second client's message never reached the server.");
 
-                yield return WaitForTask(secondClientTransportManager.Transports[0].DisconnectLocalConnectionAsync(NetworkRole.Client));
+                yield return WaitForTask(secondClientTransportManager.Transports[0].DisconnectAsync(NetworkRole.Client));
                 yield return WaitUntil(() => serverCoreManager.CoreManager.TransportManager.ActiveConnections.Count == 1);
                 Assert.AreEqual(1, serverCoreManager.CoreManager.TransportManager.ActiveConnections.Count, "The server still holds the client that left.");
 
@@ -834,7 +834,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
 
             foreach (Connection activeConnection in hostCoreManager.CoreManager.TransportManager.ActiveConnections)
             {
-                if (!hostFacepunchSockets.IsOwnClientConnection(activeConnection))
+                if (!hostFacepunchSockets.IsLocalClientConnection(activeConnection))
                     remoteClientConnection = activeConnection;
             }
 
@@ -1567,7 +1567,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         {
             foreach (Connection connection in serverCoreManager.CoreManager.TransportManager.ActiveConnections)
             {
-                if (!facepunchSockets.IsOwnClientConnection(connection))
+                if (!facepunchSockets.IsLocalClientConnection(connection))
                     continue;
 
                 ownClientConnection = connection;

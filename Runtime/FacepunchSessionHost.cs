@@ -207,14 +207,14 @@ namespace Nucleus.Integrations.Unity.Facepunch
 
             // A transport that has been shut down holds no sockets, and so nothing to stop.
             if (_facepunchSockets.TryGetLocalConnection(NetworkRole.Server, out Connection _))
-                await _facepunchSockets.DisconnectLocalConnectionAsync(NetworkRole.Server);
+                await _facepunchSockets.DisconnectAsync(NetworkRole.Server);
         }
 
         /// <inheritdoc/>
         public async Task LeaveAsync()
         {
             if (_facepunchSockets.TryGetLocalConnection(NetworkRole.Client, out Connection _))
-                await _facepunchSockets.DisconnectLocalConnectionAsync(NetworkRole.Client);
+                await _facepunchSockets.DisconnectAsync(NetworkRole.Client);
         }
 
         /// <summary>

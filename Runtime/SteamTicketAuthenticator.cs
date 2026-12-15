@@ -108,7 +108,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <inheritdoc/>
         public void OnClientConnecting(Connection connection)
         {
-            if (_facepunchSockets.IsOwnClientConnection(connection))
+            if (_facepunchSockets.IsLocalClientConnection(connection))
             {
                 _coreManager.ServerManager.ApproveClient(connection, connection.RemoteAddress);
 
