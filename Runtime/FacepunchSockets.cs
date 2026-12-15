@@ -87,14 +87,14 @@ namespace Nucleus.Integrations.Facepunch
         /// such as <c>203.0.113.7:27015</c> or <c>[2001:db8::7]:27015</c>.
         /// </summary>
         /// <remarks>
-        /// <see langword="null"/> or empty joins the server this same peer is running. Without a port, <see cref="Configuration.Port"/> is
+        /// <see langword="null"/> or empty joins the server this same peer is running. Without a port, <see cref="Configuration.ServerPort"/> is
         /// used, and <c>localhost</c> is the IPv4 loopback; host names are not looked up. A fake IP is always IPv4. Read at the next client start.
         /// </remarks>
         public string RemoteAddress = string.Empty;
         /// <summary>
         /// The Steam virtual port the server listens on and the client connects to in <see cref="FacepunchAddressing.SteamId"/>.
         /// </summary>
-        /// <remarks><see cref="FacepunchAddressing.IpAddress"/> listens on <see cref="Configuration.Port"/> instead; <see cref="SetPort"/> sets both.</remarks>
+        /// <remarks><see cref="FacepunchAddressing.IpAddress"/> listens on <see cref="Configuration.ServerPort"/> instead; <see cref="SetPort"/> sets both.</remarks>
         public int VirtualPort;
         /// <summary>
         /// The send rate Steam never drops below on a connection, in kilobytes (1,024 bytes) per second.
@@ -296,14 +296,14 @@ namespace Nucleus.Integrations.Facepunch
 
         /// <inheritdoc/>
         /// <remarks>Steam carries every link through a relay or a direct route it chooses itself, so the security checks stay on.</remarks>
-        public override bool IsLocalTransport() => false;
+        public override bool IsOfflineTransport() => false;
 
         /// <inheritdoc/>
-        /// <remarks>Sets both <see cref="VirtualPort"/> and <see cref="Configuration.Port"/>, so whichever <see cref="Addressing"/> runs uses it.</remarks>
+        /// <remarks>Sets both <see cref="VirtualPort"/> and <see cref="Configuration.ServerPort"/>, so whichever <see cref="Addressing"/> runs uses it.</remarks>
         public override void SetPort(ushort port)
         {
             VirtualPort = port;
-            Configuration.Port = port;
+            Configuration.ServerPort = port;
         }
 
         /// <inheritdoc/>

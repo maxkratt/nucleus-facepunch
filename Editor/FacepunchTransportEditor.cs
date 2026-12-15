@@ -388,7 +388,7 @@ namespace Nucleus.Integrations.Facepunch.Editor
                 case FacepunchAddressing.IpAddress:
                     // Clients need this machine's public IP address, which only the network knows, so only the port is shown.
                     _serverRowLabel = "Server's Port";
-                    _serverRowText = $"UDP {facepunchSockets.Configuration.Port}";
+                    _serverRowText = $"UDP {facepunchSockets.Configuration.ServerPort}";
 
                     break;
                 case FacepunchAddressing.FakeIp:

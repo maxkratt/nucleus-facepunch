@@ -414,7 +414,7 @@ namespace Nucleus.Integrations.Facepunch
 
                 string serverAddress = _facepunchSockets.RemoteAddress;
 
-                if (FacepunchSockets.TryParseIpAddress(serverAddress.Trim(), _facepunchSockets.Configuration.Port, out NetAddress netAddress, isPortForced: false))
+                if (FacepunchSockets.TryParseIpAddress(serverAddress.Trim(), _facepunchSockets.Configuration.ServerPort, out NetAddress netAddress, isPortForced: false))
                     return SteamNetworkingSockets.ConnectNormal(netAddress, this);
 
                 Logger<FacepunchClientSocket>.LogError($"[{serverAddress}] is not an IP address, such as 203.0.113.7:27015 or [2001:db8::7]:27015. Host names are not looked up.");

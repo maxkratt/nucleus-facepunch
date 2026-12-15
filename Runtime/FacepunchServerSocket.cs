@@ -394,7 +394,7 @@ namespace Nucleus.Integrations.Facepunch
                     {
                         Configuration configuration = _facepunchSockets.Configuration;
 
-                        if (FacepunchSockets.TryParseIpAddress(configuration.BindAddress, configuration.Port, out NetAddress bindAddress, isPortForced: true))
+                        if (FacepunchSockets.TryParseIpAddress(configuration.BindAddress, configuration.ServerPort, out NetAddress bindAddress, isPortForced: true))
                             return SteamNetworkingSockets.CreateNormalSocket(bindAddress, this);
 
                         Logger<FacepunchServerSocket>.LogError($"Steam could not read the bind address [{configuration.BindAddress}].");

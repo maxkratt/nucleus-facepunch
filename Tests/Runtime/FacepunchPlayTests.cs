@@ -401,7 +401,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
             };
 
             UnityCoreManager secondClientCoreManager = NewPeer("SteamSecondClient", out UnityTransportManager secondClientTransportManager, out FacepunchTransport secondClientFacepunchTransport);
-            secondClientFacepunchTransport.RemoteAddress = $"127.0.0.1:{serverFacepunchSockets.Configuration.Port}";
+            secondClientFacepunchTransport.RemoteAddress = $"127.0.0.1:{serverFacepunchSockets.Configuration.ServerPort}";
 
             yield return WaitForTask(secondClientTransportManager.EnsureAddedAsync());
 
@@ -624,7 +624,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
             FacepunchSockets serverFacepunchSockets = (FacepunchSockets)serverCoreManager.GetComponent<UnityTransportManager>().Transports[0];
 
             UnityCoreManager secondClientCoreManager = NewPeer("SteamSecondClient", out UnityTransportManager secondClientTransportManager, out FacepunchTransport secondClientFacepunchTransport);
-            secondClientFacepunchTransport.RemoteAddress = $"127.0.0.1:{serverFacepunchSockets.Configuration.Port}";
+            secondClientFacepunchTransport.RemoteAddress = $"127.0.0.1:{serverFacepunchSockets.Configuration.ServerPort}";
 
             yield return WaitForTask(secondClientTransportManager.EnsureAddedAsync());
 
@@ -788,7 +788,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
 
             Assert.AreEqual("203.0.113.7:27015", facepunchSockets.RemoteAddress, "The address argument was not applied.");
             Assert.AreEqual(76561198012345678UL, facepunchSockets.RemoteSteamId, "The SteamID argument was not applied.");
-            Assert.AreEqual(27016, facepunchSockets.Configuration.Port, "The port argument was not applied to the IP port.");
+            Assert.AreEqual(27016, facepunchSockets.Configuration.ServerPort, "The port argument was not applied to the IP port.");
             Assert.AreEqual(27016, facepunchSockets.VirtualPort, "The port argument was not applied to the virtual port.");
 
             LogAssert.Expect(LogType.Error, new Regex("is not a SteamID"));

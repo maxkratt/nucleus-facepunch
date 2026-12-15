@@ -357,7 +357,7 @@ namespace Nucleus.Integrations.Facepunch
             // An address that already carries a port is kept as it is; the client adds the configured one only when it names none.
             hostedCredential = FacepunchSockets.TryParseIpAddress(address, defaultPort: 0, out NetAddress netAddress, isPortForced: false) && netAddress.Port != 0
                 ? address
-                : FormatAddressWithPort(address, _facepunchSockets.Configuration.Port);
+                : FormatAddressWithPort(address, _facepunchSockets.Configuration.ServerPort);
 
             // The directory carries a credential of limited length, and a full IPv6 address with its port can run past it.
             if (hostedCredential.Length <= NewfarmWireFormat.MaximumTextLength)

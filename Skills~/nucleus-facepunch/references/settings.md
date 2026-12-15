@@ -9,7 +9,7 @@ Values are copied into the engine `FacepunchSockets` when it is added. The `Remo
 | `_addressing` | `FacepunchAddressing.SteamId` | `FacepunchSockets.Addressing` (`SteamId`, `IpAddress`, `FakeIp`) |
 | `_remoteSteamId` | `0` (join own server) | `FacepunchSockets.RemoteSteamId`, a SteamID64 (`76561198012345678`) |
 | `_remoteAddress` | empty (join own server) | `FacepunchSockets.RemoteAddress`: `"ip"`, `"ip:port"`, `"[ipv6]:port"` or `localhost` (the IPv4 loopback); without a port, `_port` is used; host names are not looked up; a fake IP is always IPv4 |
-| `_port` | `27015` | `FacepunchSockets.SetPort`, so both `VirtualPort` (`SteamId`) and `Configuration.Port` (the UDP port an `IpAddress` server listens on); server and clients must agree; `FakeIp` ignores it |
+| `_port` | `27015` | `FacepunchSockets.SetPort`, so both `VirtualPort` (`SteamId`) and `Configuration.ServerPort` (the UDP port an `IpAddress` server listens on); server and clients must agree; `FakeIp` ignores it |
 | `_bindAddress` | empty (every interface) | `Transport.TrySetBindAddress`, the local IPv4 or IPv6 address (or `localhost`) an `IpAddress` server listens on; scoped link-local addresses are refused |
 | `_connectingTimeoutSeconds` | `10` | `Configuration.ConnectingTimeoutSeconds`, enforced by Steam |
 | `_idleTimeoutSeconds` | `15` | `Configuration.ConnectedTimeoutSeconds`, enforced by Steam |
@@ -40,7 +40,7 @@ Engine-only members: `ConnectingClientFilter` (`bool (ulong steamId)`, `null` ad
 
 | Flag | Constant | Sets |
 |---|---|---|
-| `port` | `Transport.PortArgument` | `Configuration.Port` and `VirtualPort` |
+| `port` | `Transport.PortArgument` | `Configuration.ServerPort` and `VirtualPort` |
 | `address` | `FacepunchSockets.AddressArgument` | `RemoteAddress` |
 | `steamid` | `FacepunchSockets.SteamIdArgument` | `RemoteSteamId` |
 
