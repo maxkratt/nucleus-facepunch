@@ -194,11 +194,11 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// </summary>
         /// <param name="steamConnectionStatus">The status, when there is a Steam link to read.</param>
         /// <returns><see langword="true"/> when the client rides a Steam link; a client paired in process has none.</returns>
-        internal bool TryGetConnectionStatus(out SteamConnectionStatus steamConnectionStatus)
+        internal bool TryGetSteamConnectionStatus(out SteamConnectionStatus steamConnectionStatus)
         {
             steamConnectionStatus = default;
 
-            return _connectionManager is not null && FacepunchSockets.TryReadConnectionStatus(_connectionManager.Connection, out steamConnectionStatus);
+            return _connectionManager is not null && FacepunchSockets.TryReadSteamConnectionStatus(_connectionManager.Connection, out steamConnectionStatus);
         }
 
         /// <summary>

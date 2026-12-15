@@ -247,11 +247,11 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <param name="connection">The remote client.</param>
         /// <param name="steamConnectionStatus">The status, when there is a Steam link to read.</param>
         /// <returns><see langword="true"/> when the client rides a Steam link; this peer's own client has none.</returns>
-        internal bool TryGetConnectionStatus(Connection connection, out SteamConnectionStatus steamConnectionStatus)
+        internal bool TryGetSteamConnectionStatus(Connection connection, out SteamConnectionStatus steamConnectionStatus)
         {
             steamConnectionStatus = default;
 
-            return _steamConnectionsByConnection.TryGetValue(connection, out SteamConnection steamConnection) && FacepunchSockets.TryReadConnectionStatus(steamConnection, out steamConnectionStatus);
+            return _steamConnectionsByConnection.TryGetValue(connection, out SteamConnection steamConnection) && FacepunchSockets.TryReadSteamConnectionStatus(steamConnection, out steamConnectionStatus);
         }
 
         /// <summary>

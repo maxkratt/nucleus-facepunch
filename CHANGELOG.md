@@ -3,6 +3,7 @@
 ## Nucleus Facepunch.Steamworks 0.5.3
 - Breaking: the assemblies and the namespace gain the Unity segment every other Nucleus add-on has. `Nucleus.Integrations.Facepunch` is now `Nucleus.Integrations.Unity.Facepunch`, and the Editor, Tests and Samples assemblies and namespaces follow it. Update `using` lines and any asmdef that references the assembly by name; references by GUID keep working. The three Steam messages and the samples' `BanNotice` and `VoiceChatRpc` are identified by their full names, so peers on 0.5.2 and 0.5.3 cannot join each other.
 - `FacepunchSockets.SendRateMinimumKilobytesPerSecond` and `SendRateMaximumKilobytesPerSecond` are now `MinimumSendRateKilobytesPerSecond` and `MaximumSendRateKilobytesPerSecond`, `FacepunchSockets.SendBufferSizeBytes` is now `SendBufferBytes`, and `FacepunchTransport.MinimumMaximumConnections` is now `MaximumConnectionsFloor`. The old names still work and are marked obsolete. Scenes keep the component's send rates and send buffer.
+- `FacepunchSockets.TryGetLinkStatus` and `SteamLinkStatus` are now `TryGetSteamConnectionStatus` and `SteamConnectionStatus`, matching the Steamworks add-on. The old names still work, marked obsolete.
 - The inspector labels the SteamID fields Remote Steam ID and Server's Steam ID, matching the Steam ID addressing.
 - Dedicated Server sample: Steam's internet list now shows the server. Steam leaves out a server whose version does not have four parts, and the sample sent Unity's own version. `SteamBootstrap` now has a Game Server Version field, `1.0.0.0` by default.
 

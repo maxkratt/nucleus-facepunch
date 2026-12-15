@@ -583,7 +583,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
                     peakMemoryBytes = Math.Max(peakMemoryBytes, GC.GetTotalMemory(forceFullCollection: false));
 
                     // A status read is a native call, so it is read every tenth frame.
-                    if (frameCount++ % 10 == 0 && serverFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus steamConnectionStatus))
+                    if (frameCount++ % 10 == 0 && serverFacepunchSockets.TryGetSteamConnectionStatus(remoteClientConnection, out SteamConnectionStatus steamConnectionStatus))
                     {
                         peakPendingReliableBytes = Math.Max(peakPendingReliableBytes, steamConnectionStatus.PendingReliableBytes);
                         peakSendRateBytesPerSecond = Math.Max(peakSendRateBytesPerSecond, steamConnectionStatus.OutBytesPerSecond);
@@ -843,10 +843,10 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             clientTransportManagerCore.TryGetServerConnection(out Connection serverConnection);
 
             Assert.IsNotNull(remoteClientConnection, "The host holds no remote client.");
-            Assert.IsTrue(hostFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus _), "The host read no link status for its remote client.");
-            Assert.IsTrue(clientFacepunchSockets.TryGetConnectionStatus(clientConnection, out SteamConnectionStatus _), "The client read no link status through its own Connection.");
-            Assert.IsTrue(clientFacepunchSockets.TryGetConnectionStatus(serverConnection, out SteamConnectionStatus _), "The client read no link status through its server Connection.");
-            Assert.IsFalse(hostFacepunchSockets.TryGetConnectionStatus(ownClientConnection, out SteamConnectionStatus _), "The host's own client, paired in process, read a Steam link status.");
+            Assert.IsTrue(hostFacepunchSockets.TryGetSteamConnectionStatus(remoteClientConnection, out SteamConnectionStatus _), "The host read no link status for its remote client.");
+            Assert.IsTrue(clientFacepunchSockets.TryGetSteamConnectionStatus(clientConnection, out SteamConnectionStatus _), "The client read no link status through its own Connection.");
+            Assert.IsTrue(clientFacepunchSockets.TryGetSteamConnectionStatus(serverConnection, out SteamConnectionStatus _), "The client read no link status through its server Connection.");
+            Assert.IsFalse(hostFacepunchSockets.TryGetSteamConnectionStatus(ownClientConnection, out SteamConnectionStatus _), "The host's own client, paired in process, read a Steam link status.");
         }
 
         /// <summary>
@@ -865,7 +865,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             MessageManager clientMessageManager = clientCoreManager.CoreManager.MessageManager;
             clientMessageManager.RegisterMessageHandler<SteamPlayTestPayload>(OnTickReceived);
 
-            serverFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus baselineConnectionStatus);
+            serverFacepunchSockets.TryGetSteamConnectionStatus(remoteClientConnection, out SteamConnectionStatus baselineConnectionStatus);
             int raisedPingMilliseconds = baselineConnectionStatus.PingMilliseconds + (int)SimulatedLatencyMilliseconds * 3 / 2;
 
             try
@@ -873,13 +873,13 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
                 serverFacepunchSockets.SetNetworkConditions(new NetworkConditions { LatencyMilliseconds = SimulatedLatencyMilliseconds });
 
                 yield return WaitUntil(() => IsPingAtLeast(serverFacepunchSockets, remoteClientConnection, raisedPingMilliseconds));
-                serverFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus raisedConnectionStatus);
+                serverFacepunchSockets.TryGetSteamConnectionStatus(remoteClientConnection, out SteamConnectionStatus raisedConnectionStatus);
                 Assert.GreaterOrEqual(raisedConnectionStatus.PingMilliseconds, raisedPingMilliseconds, $"Steam's ping rose from [{baselineConnectionStatus.PingMilliseconds}] ms only to [{raisedConnectionStatus.PingMilliseconds}] ms under [{SimulatedLatencyMilliseconds}] ms of simulated latency.");
 
                 serverFacepunchSockets.SetNetworkConditions(networkConditions: null);
 
                 yield return WaitUntil(() => !IsPingAtLeast(serverFacepunchSockets, remoteClientConnection, raisedPingMilliseconds));
-                serverFacepunchSockets.TryGetConnectionStatus(remoteClientConnection, out SteamConnectionStatus clearedConnectionStatus);
+                serverFacepunchSockets.TryGetSteamConnectionStatus(remoteClientConnection, out SteamConnectionStatus clearedConnectionStatus);
                 Assert.Less(clearedConnectionStatus.PingMilliseconds, raisedPingMilliseconds, "Steam's ping stayed raised after the conditions were cleared.");
             }
             finally
@@ -1416,7 +1416,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         {
             connection.SendMessage(Channel.Reliable, new SteamPlayTestPayload { Text = "ping" });
 
-            return serverFacepunchSockets.TryGetConnectionStatus(connection, out SteamConnectionStatus steamConnectionStatus) && steamConnectionStatus.PingMilliseconds >= pingMilliseconds;
+            return serverFacepunchSockets.TryGetSteamConnectionStatus(connection, out SteamConnectionStatus steamConnectionStatus) && steamConnectionStatus.PingMilliseconds >= pingMilliseconds;
         }
 
         /// <summary>

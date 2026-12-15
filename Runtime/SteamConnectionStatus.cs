@@ -5,7 +5,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
     /// <summary>
     /// Steam's live view of one link: its ping, its quality each way, its rates and what is still queued on it.
     /// </summary>
-    /// <remarks>Read through <see cref="FacepunchSockets.TryGetConnectionStatus"/>. Steam measures these itself, beside the engine's own round trip time.</remarks>
+    /// <remarks>Read through <see cref="FacepunchSockets.TryGetSteamConnectionStatus"/>. Steam measures these itself, beside the engine's own round trip time.</remarks>
     public readonly struct SteamConnectionStatus
     {
         /// <summary>

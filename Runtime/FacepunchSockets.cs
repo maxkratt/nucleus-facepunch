@@ -374,7 +374,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <param name="steamConnectionStatus">The status, when there is a Steam link to read.</param>
         /// <returns><see langword="true"/> when the Connection rides a Steam link; the host's own client, paired in process, has none.</returns>
         /// <remarks>Facepunch allocates on every status read, 96 bytes on Mono and 192 on IL2CPP, so read it a few times a second rather than every frame.</remarks>
-        public bool TryGetConnectionStatus(Connection connection, out SteamConnectionStatus steamConnectionStatus)
+        public bool TryGetSteamConnectionStatus(Connection connection, out SteamConnectionStatus steamConnectionStatus)
         {
             steamConnectionStatus = default;
 
@@ -384,21 +384,21 @@ namespace Nucleus.Integrations.Unity.Facepunch
             // A client's server Connection is the server socket's own. The host's own client is both of these Connections at once, and
             // has no Steam link on either side.
             if (ClientSocket is not null && (connection == ClientSocket.Connection || connection == ServerSocket?.Connection))
-                return ClientSocket.TryGetConnectionStatus(out steamConnectionStatus);
+                return ClientSocket.TryGetSteamConnectionStatus(out steamConnectionStatus);
 
-            return ServerSocket is not null && ServerSocket.TryGetConnectionStatus(connection, out steamConnectionStatus);
+            return ServerSocket is not null && ServerSocket.TryGetSteamConnectionStatus(connection, out steamConnectionStatus);
         }
 
         /// <summary>
-        /// The former name of <see cref="TryGetConnectionStatus"/>.
+        /// The former name of <see cref="TryGetSteamConnectionStatus"/>.
         /// </summary>
         /// <param name="connection">The Connection to read, on either side.</param>
         /// <param name="linkStatus">The status, when there is a Steam link to read.</param>
         /// <returns><see langword="true"/> when the Connection rides a Steam link.</returns>
-        [Obsolete("TryGetLinkStatus was renamed to TryGetConnectionStatus; use TryGetConnectionStatus instead.")]
+        [Obsolete("TryGetLinkStatus was renamed to TryGetSteamConnectionStatus; use TryGetSteamConnectionStatus instead.")]
         public bool TryGetLinkStatus(Connection connection, out SteamLinkStatus linkStatus)
         {
-            bool isRead = TryGetConnectionStatus(connection, out SteamConnectionStatus steamConnectionStatus);
+            bool isRead = TryGetSteamConnectionStatus(connection, out SteamConnectionStatus steamConnectionStatus);
 
             linkStatus = new(in steamConnectionStatus);
 
@@ -575,7 +575,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <param name="steamConnection">The link.</param>
         /// <param name="steamConnectionStatus">The status, when Steam is up to report one.</param>
         /// <returns><see langword="true"/> when Steam reported the link's status.</returns>
-        internal static bool TryReadConnectionStatus(SteamConnection steamConnection, out SteamConnectionStatus steamConnectionStatus)
+        internal static bool TryReadSteamConnectionStatus(SteamConnection steamConnection, out SteamConnectionStatus steamConnectionStatus)
         {
             steamConnectionStatus = default;
 
