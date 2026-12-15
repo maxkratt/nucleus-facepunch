@@ -43,7 +43,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         {
             get
             {
-                if (!IsHostingLinkUp)
+                if (!IsHosting)
                 {
                     _hostedCredential = string.Empty;
 
@@ -58,10 +58,22 @@ namespace Nucleus.Integrations.Unity.Facepunch
         }
 
         /// <inheritdoc/>
-        public bool IsHostingLinkUp => IsLocalStateConnected(NetworkRole.Server);
+        public bool IsHosting => IsLocalStateConnected(NetworkRole.Server);
 
         /// <inheritdoc/>
-        public bool IsJoinedLinkUp => IsLocalStateConnected(NetworkRole.Client);
+        public bool IsJoined => IsLocalStateConnected(NetworkRole.Client);
+
+        /// <summary>
+        /// Renamed to <see cref="IsHosting"/>.
+        /// </summary>
+        [Obsolete("IsHostingLinkUp was renamed to IsHosting; use IsHosting instead.")]
+        public bool IsHostingLinkUp => IsHosting;
+
+        /// <summary>
+        /// Renamed to <see cref="IsJoined"/>.
+        /// </summary>
+        [Obsolete("IsJoinedLinkUp was renamed to IsJoined; use IsJoined instead.")]
+        public bool IsJoinedLinkUp => IsJoined;
 
         /// <summary>
         /// The address other peers reach this peer's server at when peers are addressed by IP address, such as a public address with a
@@ -242,7 +254,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
             {
                 if (_facepunchSockets.IsServerFakeIpRefused)
                     Logger<FacepunchSessionHost>.LogError("Steam refused this peer a fake IP address, so it cannot host the session.");
-                else if (!IsHostingLinkUp)
+                else if (!IsHosting)
                     Logger<FacepunchSessionHost>.LogError("The server stopped before Steam granted it a fake IP address, so this peer cannot host the session.");
                 else
                     Logger<FacepunchSessionHost>.LogError($"Steam granted this peer no fake IP address within [{timeoutMilliseconds}] ms, so it cannot host the session.");

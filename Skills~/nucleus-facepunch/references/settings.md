@@ -34,7 +34,7 @@ Engine-only members: `ConnectingClientFilter` (`bool (ulong steamId)`, `null` ad
 | `_directoryPort` | `47778` | `DirectoryPort` |
 | `_hostedAddress` | empty | `HostedAddress`; `IpAddress` only. Empty uses the Bind Address, else the machine's first IPv4. With the Port, at most 64 characters |
 
-`FacepunchSessionHost`: `AdapterTag` (`SteamIdAdapterTag` `"facepunch-steam-id"`, or `IpAddressAdapterTag` `"facepunch-steam-ip"` for IP and fake IP), `HostedCredential`, `HostedAddress`, `IsHostingLinkUp`, `IsJoinedLinkUp`, `StartHostingAsync`, `JoinAsync`, `StopHostingAsync`, `LeaveAsync`.
+`FacepunchSessionHost`: `AdapterTag` (`SteamIdAdapterTag` `"facepunch-steam-id"`, or `IpAddressAdapterTag` `"facepunch-steam-ip"` for IP and fake IP), `HostedCredential`, `HostedAddress`, `IsHosting`, `IsJoined`, `StartHostingAsync`, `JoinAsync`, `StopHostingAsync`, `LeaveAsync`.
 
 ## Launch arguments
 

@@ -110,7 +110,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <remarks>A peer already hosting or being promoted publishes its address through its own hosting start and is left alone.</remarks>
         private void RetryOpenSession()
         {
-            if (Migration is null || Migration.State is NewfarmMigrationState.Hosting or NewfarmMigrationState.Promoting)
+            if (Migration is null || Migration.State is NewfarmHostMigrationState.Hosting or NewfarmHostMigrationState.Promoting)
                 return;
 
             if (_facepunchSockets.ServerFakeAddress is null)

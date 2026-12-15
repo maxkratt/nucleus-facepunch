@@ -112,7 +112,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <summary>
         /// Gives out the per-socket ids remote clients are known by, and takes back a departed client's id after a delay.
         /// </summary>
-        private readonly DelayedUIntPool _socketIdPool = new(isOwnTimerEnabled: false);
+        private readonly DelayedUInt32Pool _socketIdPool = new(isOwnTimerEnabled: false);
         /// <summary>
         /// The key of this peer's own client, which has no Steam connection.
         /// </summary>

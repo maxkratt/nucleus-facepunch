@@ -80,7 +80,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             yield return WaitForTask(hostingTask);
 
             Assert.AreEqual(SessionHostResult.Success, hostingTask.Result, "The session host could not start hosting.");
-            Assert.IsTrue(hostSessionHost.IsHostingLinkUp, "The session host is hosting but its server is not up.");
+            Assert.IsTrue(hostSessionHost.IsHosting, "The session host is hosting but its server is not up.");
             Assert.AreEqual($"{LoopbackAddress}:{port}", hostSessionHost.HostedCredential, "The session host did not name its address and port.");
             Assert.AreEqual(FacepunchSessionHost.IpAddressAdapterTag, hostSessionHost.AdapterTag, "An IP address was not filed with addresses.");
 
@@ -89,16 +89,16 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             yield return WaitForTask(joiningTask, JoinWaitSeconds);
 
             Assert.AreEqual(SessionHostResult.Success, joiningTask.Result, $"The second peer could not join [{hostSessionHost.HostedCredential}].");
-            Assert.IsTrue(joinerSessionHost.IsJoinedLinkUp, "The join succeeded but the second peer's link is not up.");
+            Assert.IsTrue(joinerSessionHost.IsJoined, "The join succeeded but the second peer's link is not up.");
 
             yield return WaitUntil(() => IsClientAuthenticated(joinerCoreManager));
             Assert.IsTrue(IsClientAuthenticated(joinerCoreManager), "The second peer joined but was never admitted.");
 
             yield return WaitForTask(joinerSessionHost.LeaveAsync());
-            Assert.IsFalse(joinerSessionHost.IsJoinedLinkUp, "The second peer's link stayed up after it left.");
+            Assert.IsFalse(joinerSessionHost.IsJoined, "The second peer's link stayed up after it left.");
 
             yield return WaitForTask(hostSessionHost.StopHostingAsync());
-            Assert.IsFalse(hostSessionHost.IsHostingLinkUp, "The server stayed up after hosting stopped.");
+            Assert.IsFalse(hostSessionHost.IsHosting, "The server stayed up after hosting stopped.");
             Assert.IsFalse(hostCoreManager.CoreManager.TransportManager.IsServerStarted, "The host's server was still started after hosting stopped.");
             Assert.AreEqual(string.Empty, hostSessionHost.HostedCredential, "A peer that stopped hosting still named where it hosts.");
         }
@@ -190,8 +190,8 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             try
             {
                 yield return WaitForTask(hostTransportManager.StartServerAsync());
-                yield return WaitUntil(() => hostHostMigration.Migration.State is NewfarmMigrationState.Hosting);
-                Assert.AreEqual(NewfarmMigrationState.Hosting, hostHostMigration.Migration.State, "The host never opened a session with the directory.");
+                yield return WaitUntil(() => hostHostMigration.Migration.State is NewfarmHostMigrationState.Hosting);
+                Assert.AreEqual(NewfarmHostMigrationState.Hosting, hostHostMigration.Migration.State, "The host never opened a session with the directory.");
 
                 ulong sessionId = hostHostMigration.SessionId;
 
@@ -210,15 +210,15 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
                 LogAssert.ignoreFailingMessages = false;
             }
 
-            bool isFirstPromoted = firstSurvivorHostMigration.Migration.State is NewfarmMigrationState.Hosting;
+            bool isFirstPromoted = firstSurvivorHostMigration.Migration.State is NewfarmHostMigrationState.Hosting;
             FacepunchHostMigration promotedHostMigration = isFirstPromoted ? firstSurvivorHostMigration : secondSurvivorHostMigration;
             FacepunchHostMigration rejoinedHostMigration = isFirstPromoted ? secondSurvivorHostMigration : firstSurvivorHostMigration;
             UnityCoreManager rejoinedCoreManager = isFirstPromoted ? secondSurvivorCoreManager : firstSurvivorCoreManager;
             UnityTransportManager rejoinedTransportManager = isFirstPromoted ? secondSurvivorTransportManager : firstSurvivorTransportManager;
             ushort promotedPort = isFirstPromoted ? firstSurvivorPort : secondSurvivorPort;
 
-            Assert.AreEqual(NewfarmMigrationState.Hosting, promotedHostMigration.Migration.State, $"No survivor was promoted: the first is [{firstSurvivorHostMigration.Migration.State}], the second [{secondSurvivorHostMigration.Migration.State}].");
-            Assert.AreEqual(NewfarmMigrationState.Joined, rejoinedHostMigration.Migration.State, "The other survivor is not playing in the session.");
+            Assert.AreEqual(NewfarmHostMigrationState.Hosting, promotedHostMigration.Migration.State, $"No survivor was promoted: the first is [{firstSurvivorHostMigration.Migration.State}], the second [{secondSurvivorHostMigration.Migration.State}].");
+            Assert.AreEqual(NewfarmHostMigrationState.Joined, rejoinedHostMigration.Migration.State, "The other survivor is not playing in the session.");
             Assert.IsTrue(IsClientAuthenticated(rejoinedCoreManager), "The other survivor was never admitted by the promoted peer.");
             Assert.AreEqual($"{LoopbackAddress}:{promotedPort}", ((FacepunchSockets)rejoinedTransportManager.Transports[0]).RemoteAddress, "The other survivor did not rejoin at the promoted peer's address.");
             Assert.AreEqual(promotedHostMigration.SessionId, rejoinedHostMigration.SessionId, "The survivors are not in the same session.");
@@ -270,7 +270,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// <param name="rejoinedHostMigration">That survivor's host migration component.</param>
         /// <returns><see langword="true"/> once the first hosts and the second is playing and admitted.</returns>
         private static bool IsHandedOver(FacepunchHostMigration promotedHostMigration, UnityCoreManager rejoinedCoreManager, FacepunchHostMigration rejoinedHostMigration) =>
-            promotedHostMigration.Migration.State is NewfarmMigrationState.Hosting && rejoinedHostMigration.Migration.State is NewfarmMigrationState.Joined && IsClientAuthenticated(rejoinedCoreManager);
+            promotedHostMigration.Migration.State is NewfarmHostMigrationState.Hosting && rejoinedHostMigration.Migration.State is NewfarmHostMigrationState.Joined && IsClientAuthenticated(rejoinedCoreManager);
 
         /// <summary>
         /// Runs a directory on a free loopback port for the case, on its own thread.
