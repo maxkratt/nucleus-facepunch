@@ -194,14 +194,14 @@ namespace Nucleus.Integrations.Facepunch
             _hostedCredential = string.Empty;
 
             // A transport that has been shut down holds no sockets, and so nothing to stop.
-            if (_facepunchSockets.TryGetConnection(NetworkRole.Server, out Connection _))
+            if (_facepunchSockets.TryGetLocalConnection(NetworkRole.Server, out Connection _))
                 await _facepunchSockets.DisconnectLocalConnectionAsync(NetworkRole.Server);
         }
 
         /// <inheritdoc/>
         public async Task LeaveAsync()
         {
-            if (_facepunchSockets.TryGetConnection(NetworkRole.Client, out Connection _))
+            if (_facepunchSockets.TryGetLocalConnection(NetworkRole.Client, out Connection _))
                 await _facepunchSockets.DisconnectLocalConnectionAsync(NetworkRole.Client);
         }
 
@@ -286,7 +286,7 @@ namespace Nucleus.Integrations.Facepunch
                 _facepunchSockets.ConnectTimeoutMilliseconds = configuredTimeoutMilliseconds;
             }
 
-            if (connectionStateChangeResult is not ConnectionStateChangeResult.Success || !_facepunchSockets.TryGetConnection(NetworkRole.Client, out Connection connection))
+            if (connectionStateChangeResult is not ConnectionStateChangeResult.Success || !_facepunchSockets.TryGetLocalConnection(NetworkRole.Client, out Connection connection))
                 return false;
 
             if (connection.LocalState is LocalConnectionState.Connected)
@@ -375,7 +375,7 @@ namespace Nucleus.Integrations.Facepunch
         /// </summary>
         /// <param name="networkRole">Which side to ask about.</param>
         /// <returns><see langword="true"/> when that side is connected.</returns>
-        private bool IsLinkUp(NetworkRole networkRole) => _facepunchSockets.TryGetConnection(networkRole, out Connection connection) && connection.LocalState is LocalConnectionState.Connected;
+        private bool IsLinkUp(NetworkRole networkRole) => _facepunchSockets.TryGetLocalConnection(networkRole, out Connection connection) && connection.LocalState is LocalConnectionState.Connected;
 
         /// <summary>
         /// Ends the wait for a fake address.
