@@ -1,7 +1,7 @@
 #if NUCLEUS_SAMPLES_INPUT_SYSTEM
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="PlayerMover"/>: the move speed, the height above the ground, and where and when a fallen

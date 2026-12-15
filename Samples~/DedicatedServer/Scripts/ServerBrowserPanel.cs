@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Nucleus.Connections;
-using Nucleus.Integrations.Unity;
 using Nucleus.Integrations.Unity.Managers.Transports;
 using Nucleus.Managers.Transports;
 using Nucleus.Transports;
@@ -9,7 +8,7 @@ using Steamworks.Data;
 using UnityEngine;
 using ServerList = Steamworks.ServerList;
 
-namespace Nucleus.Integrations.Facepunch.Samples.DedicatedServer
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.DedicatedServer
 {
     /// <summary>
     /// The server browser: lists this sample's dedicated servers from Steam's internet or LAN list, with name, map, players and ping,

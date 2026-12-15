@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Nucleus.Connections;
-using Nucleus.Integrations.Unity;
 using Nucleus.Integrations.Unity.Managers.Transports;
 using Nucleus.Managers.Transports;
 using Nucleus.Transports;
@@ -9,7 +8,7 @@ using Steamworks;
 using Steamworks.Data;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.Lobbies
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies
 {
     /// <summary>
     /// The Lobbies panel: host a public, friends-only or private Steam lobby, invite through the overlay, join a friend's lobby, a
@@ -737,7 +736,7 @@ namespace Nucleus.Integrations.Facepunch.Samples.Lobbies
         /// <returns><see langword="true"/> when the command line names a lobby.</returns>
         private static bool TryGetLaunchLobby(out SteamId lobbySteamId)
         {
-            string[] arguments = Environment.GetCommandLineArgs();
+            string[] arguments = System.Environment.GetCommandLineArgs();
 
             for (int i = 0; i < arguments.Length - 1; i++)
             {

@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.DedicatedServer.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.DedicatedServer.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="DedicatedServerListing"/>: the bootstrap, and the server name, map and player limit it lists.

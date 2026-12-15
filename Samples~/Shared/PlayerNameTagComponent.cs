@@ -1,6 +1,6 @@
 using Nucleus.Components;
 
-namespace Nucleus.Integrations.Facepunch.Samples
+namespace Nucleus.Integrations.Unity.Facepunch.Samples
 {
     /// <summary>
     /// The replicated half of <see cref="PlayerNameTag"/>: the SteamID of the player who controls the object.

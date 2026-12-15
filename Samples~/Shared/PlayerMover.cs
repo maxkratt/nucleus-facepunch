@@ -5,7 +5,7 @@ using Nucleus.Systems;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Nucleus.Integrations.Facepunch.Samples
+namespace Nucleus.Integrations.Unity.Facepunch.Samples
 {
     /// <summary>
     /// Moves a player's object with WASD or the arrow keys on the peer that controls it, standing it on whatever ground is below and

@@ -19,7 +19,7 @@ using NetAddress = Steamworks.Data.NetAddress;
 using NetIdentity = Steamworks.Data.NetIdentity;
 using SteamConnection = Steamworks.Data.Connection;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// A <see cref="Transport"/> that carries a session over Steam Networking Sockets through Facepunch.Steamworks: peer to peer by SteamID
@@ -97,15 +97,30 @@ namespace Nucleus.Integrations.Facepunch
         /// <remarks><see cref="FacepunchAddressing.IpAddress"/> listens on <see cref="Configuration.ServerPort"/> instead; <see cref="SetPort"/> sets both.</remarks>
         public int VirtualPort;
         /// <summary>
+        /// Renamed to <see cref="MinimumSendRateKilobytesPerSecond"/>.
+        /// </summary>
+        [Obsolete("SendRateMinimumKilobytesPerSecond was renamed to MinimumSendRateKilobytesPerSecond; use MinimumSendRateKilobytesPerSecond instead.")]
+        public uint SendRateMinimumKilobytesPerSecond { get => MinimumSendRateKilobytesPerSecond; set => MinimumSendRateKilobytesPerSecond = value; }
+        /// <summary>
         /// The send rate Steam never drops below on a connection, in kilobytes (1,024 bytes) per second.
         /// </summary>
         /// <remarks>Process-wide: Facepunch offers no per-connection options. <see cref="UnsetSendSetting"/> leaves Steam's current value. Applied at each start.</remarks>
-        public uint SendRateMinimumKilobytesPerSecond = UnsetSendSetting;
+        public uint MinimumSendRateKilobytesPerSecond = UnsetSendSetting;
+        /// <summary>
+        /// Renamed to <see cref="MaximumSendRateKilobytesPerSecond"/>.
+        /// </summary>
+        [Obsolete("SendRateMaximumKilobytesPerSecond was renamed to MaximumSendRateKilobytesPerSecond; use MaximumSendRateKilobytesPerSecond instead.")]
+        public uint SendRateMaximumKilobytesPerSecond { get => MaximumSendRateKilobytesPerSecond; set => MaximumSendRateKilobytesPerSecond = value; }
         /// <summary>
         /// The send rate Steam never rises above on a connection, in kilobytes (1,024 bytes) per second.
         /// </summary>
         /// <remarks>Process-wide: Facepunch offers no per-connection options. <see cref="UnsetSendSetting"/> leaves Steam's current value. Applied at each start.</remarks>
-        public uint SendRateMaximumKilobytesPerSecond = UnsetSendSetting;
+        public uint MaximumSendRateKilobytesPerSecond = UnsetSendSetting;
+        /// <summary>
+        /// Renamed to <see cref="SendBufferBytes"/>.
+        /// </summary>
+        [Obsolete("SendBufferSizeBytes was renamed to SendBufferBytes; use SendBufferBytes instead.")]
+        public uint SendBufferSizeBytes { get => SendBufferBytes; set => SendBufferBytes = value; }
         /// <summary>
         /// The most bytes Steam holds queued on a connection before it refuses a send, in bytes.
         /// </summary>
@@ -113,7 +128,7 @@ namespace Nucleus.Integrations.Facepunch
         /// Process-wide: Facepunch offers no per-connection options. Reliable messages that would overfill it wait in this transport until
         /// Steam drains; unreliable ones are dropped. <see cref="UnsetSendSetting"/> leaves Steam's current value. Applied at each start.
         /// </remarks>
-        public uint SendBufferSizeBytes = UnsetSendSetting;
+        public uint SendBufferBytes = UnsetSendSetting;
         /// <summary>
         /// The largest packet the server accepts from a client, in bytes; a client that sends a larger one is disconnected.
         /// </summary>
@@ -501,7 +516,7 @@ namespace Nucleus.Integrations.Facepunch
         /// Gets the send buffer the connections opened next will have.
         /// </summary>
         /// <returns>The buffer, in bytes.</returns>
-        internal int GetSendBufferBytes() => SendBufferSizeBytes is UnsetSendSetting ? DefaultSendBufferBytes : (int)SendBufferSizeBytes;
+        internal int GetSendBufferBytes() => SendBufferBytes is UnsetSendSetting ? DefaultSendBufferBytes : (int)SendBufferBytes;
 
         /// <summary>
         /// Checks whether every Steam interface has shut down under this transport.
@@ -521,17 +536,17 @@ namespace Nucleus.Integrations.Facepunch
         /// </summary>
         /// <param name="transportManager">The socket's TransportManager.</param>
         /// <param name="networkRole">The role to move.</param>
-        /// <param name="localConnectionState">The state to move to.</param>
+        /// <param name="nextLocalConnectionState">The state to move to.</param>
         /// <param name="connection">The role's Connection.</param>
         /// <returns><see langword="true"/> when the role is in that state afterwards.</returns>
-        internal static bool ChangeLocalState(TransportManager transportManager, NetworkRole networkRole, LocalConnectionState localConnectionState, Connection connection)
+        internal static bool TryChangeLocalState(TransportManager transportManager, NetworkRole networkRole, LocalConnectionState nextLocalConnectionState, Connection connection)
         {
-            ConnectionStateChangeResult connectionStateChangeResult = transportManager.SetLocalConnectionState(networkRole, localConnectionState, connection);
+            ConnectionStateChangeResult connectionStateChangeResult = transportManager.SetLocalConnectionState(networkRole, nextLocalConnectionState, connection);
 
             if (connectionStateChangeResult is ConnectionStateChangeResult.Success or ConnectionStateChangeResult.AlreadyInState)
                 return true;
 
-            Logger<FacepunchSockets>.LogError($"The {networkRole} could not be moved to [{localConnectionState}]: [{connectionStateChangeResult}].");
+            Logger<FacepunchSockets>.LogError($"The {networkRole} could not be moved to [{nextLocalConnectionState}]: [{connectionStateChangeResult}].");
 
             return false;
         }
@@ -549,9 +564,9 @@ namespace Nucleus.Integrations.Facepunch
 
             // Connecting goes straight down: passing through Disconnecting is for a link that was up.
             if (connection.LocalState is LocalConnectionState.Connected)
-                ChangeLocalState(transportManager, networkRole, LocalConnectionState.Disconnecting, connection);
+                TryChangeLocalState(transportManager, networkRole, LocalConnectionState.Disconnecting, connection);
 
-            ChangeLocalState(transportManager, networkRole, LocalConnectionState.Disconnected, connection);
+            TryChangeLocalState(transportManager, networkRole, LocalConnectionState.Disconnected, connection);
         }
 
         /// <summary>
@@ -748,7 +763,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Raises <see cref="ServerFakeIpSettled"/>, keeping a handler that throws from breaking the server pass it was raised from.
         /// </summary>
-        internal void NotifyServerFakeIpSettled()
+        internal void RaiseServerFakeIpSettled()
         {
             try
             {
@@ -792,14 +807,14 @@ namespace Nucleus.Integrations.Facepunch
             if (Configuration.ConnectedTimeoutSeconds > 0)
                 SteamNetworkingUtils.Timeout = Configuration.ConnectedTimeoutSeconds * 1000;
 
-            if (SendRateMinimumKilobytesPerSecond is not UnsetSendSetting)
-                SteamNetworkingUtils.SendRateMin = GetBytesPerSecond(SendRateMinimumKilobytesPerSecond);
+            if (MinimumSendRateKilobytesPerSecond is not UnsetSendSetting)
+                SteamNetworkingUtils.SendRateMin = GetBytesPerSecond(MinimumSendRateKilobytesPerSecond);
 
-            if (SendRateMaximumKilobytesPerSecond is not UnsetSendSetting)
-                SteamNetworkingUtils.SendRateMax = GetBytesPerSecond(SendRateMaximumKilobytesPerSecond);
+            if (MaximumSendRateKilobytesPerSecond is not UnsetSendSetting)
+                SteamNetworkingUtils.SendRateMax = GetBytesPerSecond(MaximumSendRateKilobytesPerSecond);
 
-            if (SendBufferSizeBytes is not UnsetSendSetting)
-                SteamNetworkingUtils.SendBufferSize = (int)SendBufferSizeBytes;
+            if (SendBufferBytes is not UnsetSendSetting)
+                SteamNetworkingUtils.SendBufferSize = (int)SendBufferBytes;
         }
 
         /// <summary>

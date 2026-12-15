@@ -2,7 +2,7 @@ using Steamworks;
 using Steamworks.Data;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.DedicatedServer
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.DedicatedServer
 {
     /// <summary>
     /// Lists the dedicated server in Steam's server browser: its name, map and player limit, a tag that marks it as this sample's, and

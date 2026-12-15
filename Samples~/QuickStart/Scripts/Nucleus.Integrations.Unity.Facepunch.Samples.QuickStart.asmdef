@@ -1,9 +1,9 @@
 {
-    "name": "Nucleus.Integrations.Facepunch.Samples.Lobbies",
-    "rootNamespace": "Nucleus.Integrations.Facepunch.Samples.Lobbies",
+    "name": "Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart",
     "references": [
-        "Nucleus.Integrations.Facepunch",
-        "Nucleus.Integrations.Facepunch.Samples",
+        "Nucleus.Integrations.Unity.Facepunch",
+        "Nucleus.Integrations.Unity.Facepunch.Samples",
         "Nucleus.Integrations.Unity"
     ],
     "includePlatforms": [

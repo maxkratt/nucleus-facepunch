@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.VoiceChat.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="VoiceChatPanel"/>: the bootstrap, transport manager and transport it drives.

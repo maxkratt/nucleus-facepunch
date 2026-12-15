@@ -4,7 +4,7 @@ using Steamworks;
 using UnityEditor;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="FacepunchTransport"/>. A status box heads it, tinted by state. Settings follow under Connection
@@ -54,7 +54,7 @@ namespace Nucleus.Integrations.Facepunch.Editor
         /// <summary>
         /// Steam's default send rate, in bytes per second.
         /// </summary>
-        private const uint SteamDefaultSendRateBytes = 256U * 1024U;
+        private const uint SteamDefaultSendRateBytesPerSecond = 256U * 1024U;
         /// <summary>
         /// Steam's default send buffer, in bytes.
         /// </summary>
@@ -64,13 +64,13 @@ namespace Nucleus.Integrations.Facepunch.Editor
         /// </summary>
         private const int SteamDefaultTimeoutSeconds = 10;
         /// <summary>
-        /// The bytes in one kibibyte, the unit the send buffer and the client packet limit are entered in, and the send rates are set in.
+        /// The bytes in one kilobyte (1,024 bytes), the unit the send buffer and the client packet limit are entered in, and the send rates are set in.
         /// </summary>
-        private const uint KibibyteBytes = 1024U;
+        private const uint KilobyteBytes = FacepunchSockets.KilobyteBytes;
         /// <summary>
         /// The longest message a reliable packet is sent in, in bytes.
         /// </summary>
-        private const uint SteamMessagePieceBytes = 512U * 1024U;
+        private const uint MaximumMessageBytes = FacepunchMessages.MaximumMessageBytes;
         /// <summary>
         /// The session key prefix that records whether each section is expanded, followed by the section's title.
         /// </summary>
@@ -190,7 +190,7 @@ namespace Nucleus.Integrations.Facepunch.Editor
         private void OnPlayModeStateChanged(PlayModeStateChange playModeStateChange)
         {
             RefreshStatus();
-            RefreshRuntime();
+            RefreshServerRow();
             Repaint();
         }
 
@@ -206,7 +206,7 @@ namespace Nucleus.Integrations.Facepunch.Editor
             _nextRuntimeRefreshTime = EditorApplication.timeSinceStartup + RuntimeRefreshIntervalSeconds;
 
             RefreshStatus();
-            RefreshRuntime();
+            RefreshServerRow();
             Repaint();
         }
 
@@ -320,10 +320,10 @@ namespace Nucleus.Integrations.Facepunch.Editor
             EditorGUILayout.PropertyField(maximumConnectionsSerializedProperty);
 
             // Corrected only while the selection agrees, so one object's value is never written over the others.
-            if (!maximumConnectionsSerializedProperty.hasMultipleDifferentValues && maximumConnectionsSerializedProperty.uintValue < FacepunchTransport.MinimumMaximumConnections)
-                maximumConnectionsSerializedProperty.uintValue = FacepunchTransport.MinimumMaximumConnections;
+            if (!maximumConnectionsSerializedProperty.hasMultipleDifferentValues && maximumConnectionsSerializedProperty.uintValue < FacepunchTransport.MaximumConnectionsFloor)
+                maximumConnectionsSerializedProperty.uintValue = FacepunchTransport.MaximumConnectionsFloor;
 
-            DrawKibibyteField(serializedObject.FindProperty("_maximumClientPacketBytes"), "Maximum Client Packet", "KiB");
+            DrawKilobyteField(serializedObject.FindProperty("_maximumClientPacketBytes"), "Maximum Client Packet", "KiB");
             EditorGUILayout.PropertyField(ticketAuthenticationEnabledSerializedProperty, new GUIContent("Ticket Authentication", ticketAuthenticationEnabledSerializedProperty.tooltip));
             EditorGUILayout.PropertyField(shareSteamIdsEnabledSerializedProperty, new GUIContent("Share Steam IDs", shareSteamIdsEnabledSerializedProperty.tooltip));
         }
@@ -335,12 +335,12 @@ namespace Nucleus.Integrations.Facepunch.Editor
         {
             SerializedProperty connectingTimeoutSecondsSerializedProperty = serializedObject.FindProperty("_connectingTimeoutSeconds");
             SerializedProperty idleTimeoutSecondsSerializedProperty = serializedObject.FindProperty("_idleTimeoutSeconds");
-            SerializedProperty sendRateMinimumSerializedProperty = serializedObject.FindProperty("_sendRateMinimumKilobytesPerSecond");
-            SerializedProperty sendRateMaximumSerializedProperty = serializedObject.FindProperty("_sendRateMaximumKilobytesPerSecond");
-            SerializedProperty sendBufferSizeSerializedProperty = serializedObject.FindProperty("_sendBufferSizeBytes");
+            SerializedProperty minimumSendRateSerializedProperty = serializedObject.FindProperty("_minimumSendRateKilobytesPerSecond");
+            SerializedProperty maximumSendRateSerializedProperty = serializedObject.FindProperty("_maximumSendRateKilobytesPerSecond");
+            SerializedProperty sendBufferBytesSerializedProperty = serializedObject.FindProperty("_sendBufferBytes");
             SerializedProperty perConnectionReceiveEnabledSerializedProperty = serializedObject.FindProperty("_perConnectionReceiveEnabled");
             string receiveSummary = perConnectionReceiveEnabledSerializedProperty.boolValue ? "Per-connection · " : string.Empty;
-            string advancedSummary = $"{receiveSummary}{FormatSeconds(connectingTimeoutSecondsSerializedProperty.intValue)} / {FormatSeconds(idleTimeoutSecondsSerializedProperty.intValue)} · {FormatBytes((ulong)sendRateMinimumSerializedProperty.uintValue * KibibyteBytes, SteamDefaultSendRateBytes)} to {FormatBytes((ulong)sendRateMaximumSerializedProperty.uintValue * KibibyteBytes, SteamDefaultSendRateBytes)}/s · {FormatBytes(sendBufferSizeSerializedProperty.uintValue, SteamDefaultSendBufferBytes)} buffer";
+            string advancedSummary = $"{receiveSummary}{FormatSeconds(connectingTimeoutSecondsSerializedProperty.intValue)} / {FormatSeconds(idleTimeoutSecondsSerializedProperty.intValue)} · {FormatBytes((ulong)minimumSendRateSerializedProperty.uintValue * KilobyteBytes, SteamDefaultSendRateBytesPerSecond)} to {FormatBytes((ulong)maximumSendRateSerializedProperty.uintValue * KilobyteBytes, SteamDefaultSendRateBytesPerSecond)}/s · {FormatBytes(sendBufferBytesSerializedProperty.uintValue, SteamDefaultSendBufferBytes)} buffer";
 
             EditorGUILayout.Space(GroupSpacing);
 
@@ -352,29 +352,29 @@ namespace Nucleus.Integrations.Facepunch.Editor
                 EditorGUILayout.PropertyField(perConnectionReceiveEnabledSerializedProperty, new GUIContent("Per-Connection Receive", perConnectionReceiveEnabledSerializedProperty.tooltip));
                 DrawPropertyFieldWithUnit(connectingTimeoutSecondsSerializedProperty, "Connecting Timeout", "s");
                 DrawPropertyFieldWithUnit(idleTimeoutSecondsSerializedProperty, "Idle Timeout", "s");
-                DrawPropertyFieldWithUnit(sendRateMinimumSerializedProperty, "Minimum Send Rate", "KiB/s");
-                DrawPropertyFieldWithUnit(sendRateMaximumSerializedProperty, "Maximum Send Rate", "KiB/s");
-                DrawKibibyteField(sendBufferSizeSerializedProperty, "Send Buffer Size", "KiB");
+                DrawPropertyFieldWithUnit(minimumSendRateSerializedProperty, "Minimum Send Rate", "KiB/s");
+                DrawPropertyFieldWithUnit(maximumSendRateSerializedProperty, "Maximum Send Rate", "KiB/s");
+                DrawKilobyteField(sendBufferBytesSerializedProperty, "Send Buffer Size", "KiB");
             }
 
             EditorGUILayout.HelpBox("Timeouts and send settings apply to every Steam connection in this process, because Facepunch has no per-connection options.", MessageType.None);
 
-            uint sendRateMinimumKilobytes = sendRateMinimumSerializedProperty.uintValue;
-            uint sendRateMaximumKilobytes = sendRateMaximumSerializedProperty.uintValue;
+            uint minimumSendRateKilobytes = minimumSendRateSerializedProperty.uintValue;
+            uint maximumSendRateKilobytes = maximumSendRateSerializedProperty.uintValue;
 
-            if (sendRateMinimumKilobytes is not UnsetSendSetting && sendRateMaximumKilobytes is not UnsetSendSetting && sendRateMinimumKilobytes > sendRateMaximumKilobytes)
+            if (minimumSendRateKilobytes is not UnsetSendSetting && maximumSendRateKilobytes is not UnsetSendSetting && minimumSendRateKilobytes > maximumSendRateKilobytes)
                 EditorGUILayout.HelpBox("The minimum send rate is above the maximum. Lower it, or raise the maximum to match.", MessageType.Warning);
 
-            uint sendBufferSizeBytes = sendBufferSizeSerializedProperty.uintValue;
+            uint sendBufferBytes = sendBufferBytesSerializedProperty.uintValue;
 
-            if (!sendBufferSizeSerializedProperty.hasMultipleDifferentValues && sendBufferSizeBytes is not UnsetSendSetting && sendBufferSizeBytes < SteamMessagePieceBytes)
+            if (!sendBufferBytesSerializedProperty.hasMultipleDifferentValues && sendBufferBytes is not UnsetSendSetting && sendBufferBytes < MaximumMessageBytes)
                 EditorGUILayout.HelpBox("Reliable messages are sent in pieces of up to 512 KiB, and one piece larger than the send buffer closes the link. Keep it at 512 KiB or more, or zero to leave Steam's value alone.", MessageType.Warning);
         }
 
         /// <summary>
         /// Reads how clients reach this peer's server, for the row under the status box.
         /// </summary>
-        private void RefreshRuntime()
+        private void RefreshServerRow()
         {
             _serverRowLabel = string.Empty;
             _serverRowText = string.Empty;
@@ -398,7 +398,7 @@ namespace Nucleus.Integrations.Facepunch.Editor
 
                     break;
                 default:
-                    _serverRowLabel = "Server's SteamID";
+                    _serverRowLabel = "Server's Steam ID";
                     _serverRowText = facepunchSockets.ServerSteamId.ToString();
                     _serverRowCopyText = _serverRowText;
 
@@ -474,12 +474,12 @@ namespace Nucleus.Integrations.Facepunch.Editor
         }
 
         /// <summary>
-        /// Draws a byte count entered in kibibytes, with its unit at the right of the field.
+        /// Draws a byte count entered in kilobytes (1,024 bytes), with its unit at the right of the field.
         /// </summary>
         /// <param name="bytesSerializedProperty">The <see cref="uint"/> property holding the count in bytes.</param>
         /// <param name="label">The label, used in place of the property's name.</param>
         /// <param name="unit">The unit, such as "KiB/s".</param>
-        private static void DrawKibibyteField(SerializedProperty bytesSerializedProperty, string label, string unit)
+        private static void DrawKilobyteField(SerializedProperty bytesSerializedProperty, string label, string unit)
         {
             Rect rowRect = EditorGUILayout.GetControlRect();
 
@@ -488,12 +488,12 @@ namespace Nucleus.Integrations.Facepunch.Editor
                 EditorGUI.BeginChangeCheck();
                 EditorGUI.showMixedValue = bytesSerializedProperty.hasMultipleDifferentValues;
 
-                long kibibytes = EditorGUI.LongField(rowRect, propertyScope.content, bytesSerializedProperty.uintValue / KibibyteBytes);
+                long kilobytes = EditorGUI.LongField(rowRect, propertyScope.content, bytesSerializedProperty.uintValue / KilobyteBytes);
 
                 EditorGUI.showMixedValue = false;
 
                 if (EditorGUI.EndChangeCheck())
-                    bytesSerializedProperty.uintValue = (uint)Math.Clamp(kibibytes, 0L, uint.MaxValue / KibibyteBytes) * KibibyteBytes;
+                    bytesSerializedProperty.uintValue = (uint)Math.Clamp(kilobytes, 0L, uint.MaxValue / KilobyteBytes) * KilobyteBytes;
             }
 
             DrawUnit(rowRect, unit);
@@ -523,7 +523,7 @@ namespace Nucleus.Integrations.Facepunch.Editor
             {
                 FacepunchAddressing.IpAddress => "Remote Address",
                 FacepunchAddressing.FakeIp => "Remote Fake Address",
-                _ => "Remote SteamID"
+                _ => "Remote Steam ID"
             };
         }
 

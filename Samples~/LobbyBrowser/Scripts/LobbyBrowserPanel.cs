@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Nucleus.Connections;
-using Nucleus.Integrations.Unity;
 using Nucleus.Integrations.Unity.Managers.Transports;
 using Nucleus.Managers.Transports;
 using Nucleus.Transports;
@@ -8,7 +7,7 @@ using Steamworks;
 using Steamworks.Data;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.LobbyBrowser
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.LobbyBrowser
 {
     /// <summary>
     /// The Lobby Browser panel: a host opens a public lobby that publishes its name and its Steam ping location, and a player lists the

@@ -1,7 +1,7 @@
 using Nucleus.Managers.Messages;
 using Nucleus.Serializers;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// The reason a <see cref="SteamTicketAuthenticator"/> server gives a client it kicks because Steam withdrew its approval mid-session.

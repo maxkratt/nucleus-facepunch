@@ -1,10 +1,11 @@
 {
-    "name": "Nucleus.Integrations.Facepunch.Samples.QuickMatch",
-    "rootNamespace": "Nucleus.Integrations.Facepunch.Samples.QuickMatch",
+    "name": "Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat",
     "references": [
-        "Nucleus.Integrations.Facepunch",
-        "Nucleus.Integrations.Facepunch.Samples",
-        "Nucleus.Integrations.Unity"
+        "Nucleus.Integrations.Unity.Facepunch",
+        "Nucleus.Integrations.Unity.Facepunch.Samples",
+        "Nucleus.Integrations.Unity",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor",

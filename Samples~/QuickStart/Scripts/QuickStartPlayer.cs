@@ -3,7 +3,7 @@ using Nucleus.Integrations.Unity.Systems;
 using Nucleus.Systems;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.QuickStart
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart
 {
     /// <summary>
     /// One player's capsule, tinted by its controller so each player's capsule differs. The capsule's <see cref="PlayerMover"/> moves it.

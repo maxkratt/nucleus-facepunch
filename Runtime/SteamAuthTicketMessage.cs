@@ -2,7 +2,7 @@ using System;
 using Nucleus.Managers.Messages;
 using Nucleus.Serializers;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// The Steam auth session ticket a client sends the server so <see cref="SteamTicketAuthenticator"/> can check it with Steam.

@@ -1,7 +1,7 @@
 using Nucleus.Managers.Messages;
 using Nucleus.Serializers;
 
-namespace Nucleus.Integrations.Facepunch.Samples.BanList
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.BanList
 {
     /// <summary>
     /// The reason the server gives a client it kicks or refuses.

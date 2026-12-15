@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch
 {
     /// <summary>
     /// Carries the matched lobby from the menu scene into the game scene, and holds the names both scenes agree on.

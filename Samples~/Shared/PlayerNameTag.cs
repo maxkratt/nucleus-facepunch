@@ -5,7 +5,7 @@ using Nucleus.Transports;
 using Steamworks;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples
+namespace Nucleus.Integrations.Unity.Facepunch.Samples
 {
     /// <summary>
     /// Draws the Steam persona name of the player who controls this object above it, and a speaking icon over the name while

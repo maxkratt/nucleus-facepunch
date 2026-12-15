@@ -2,12 +2,12 @@ using Steamworks;
 using ConnectionInfo = Steamworks.Data.ConnectionInfo;
 using SteamConnection = Steamworks.Data.Connection;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// A connection state change Facepunch reported, held until the network loop thread applies it.
     /// </summary>
-    internal readonly struct FacepunchStatusChange
+    internal readonly struct FacepunchStateChange
     {
         /// <summary>
         /// The connection that changed.
@@ -31,7 +31,7 @@ namespace Nucleus.Integrations.Facepunch
         /// </summary>
         /// <param name="steamConnection">The connection that changed.</param>
         /// <param name="connectionInfo">Facepunch's description of the change.</param>
-        public FacepunchStatusChange(SteamConnection steamConnection, ConnectionInfo connectionInfo)
+        public FacepunchStateChange(SteamConnection steamConnection, ConnectionInfo connectionInfo)
         {
             SteamConnection = steamConnection;
             State = connectionInfo.State;

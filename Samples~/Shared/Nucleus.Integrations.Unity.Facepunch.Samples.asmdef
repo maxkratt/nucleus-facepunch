@@ -1,8 +1,8 @@
 {
-    "name": "Nucleus.Integrations.Facepunch.Samples",
-    "rootNamespace": "Nucleus.Integrations.Facepunch.Samples",
+    "name": "Nucleus.Integrations.Unity.Facepunch.Samples",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch.Samples",
     "references": [
-        "Nucleus.Integrations.Facepunch",
+        "Nucleus.Integrations.Unity.Facepunch",
         "Nucleus.Integrations.Unity",
         "Unity.InputSystem"
     ],

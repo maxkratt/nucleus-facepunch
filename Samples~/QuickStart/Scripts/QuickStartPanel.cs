@@ -1,11 +1,10 @@
 using Nucleus.Connections;
-using Nucleus.Integrations.Unity;
 using Nucleus.Integrations.Unity.Managers.Transports;
 using Nucleus.Managers.Transports;
 using Nucleus.Transports;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.QuickStart
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart
 {
     /// <summary>
     /// The Quick Start panel: host, or join a host by its SteamID, and leave. The host copies its SteamID from here and sends it to a

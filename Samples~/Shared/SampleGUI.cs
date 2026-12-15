@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples
+namespace Nucleus.Integrations.Unity.Facepunch.Samples
 {
     /// <summary>
     /// The few drawing helpers the sample panels share, so each panel's own code stays about Steam and Nucleus rather than layout.

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Nucleus.Connections;
-using Nucleus.Integrations.Unity;
 using Nucleus.Integrations.Unity.Managers.Transports;
 using Nucleus.Managers.Messages;
 using Nucleus.Managers.Server;
@@ -11,7 +10,7 @@ using Nucleus.Transports;
 using Steamworks;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.BanList
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.BanList
 {
     /// <summary>
     /// The Ban List panel: a host kicks, bans or blacklists connected players and lifts those entries, and a refused client reads why.

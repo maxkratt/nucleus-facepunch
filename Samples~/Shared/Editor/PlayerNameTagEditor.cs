@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="PlayerNameTag"/>: the skin, the height above the object, and the speaking icon with its

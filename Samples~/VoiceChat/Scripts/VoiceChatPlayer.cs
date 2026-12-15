@@ -11,7 +11,7 @@ using Steamworks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Nucleus.Integrations.Facepunch.Samples.VoiceChat
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat
 {
     /// <summary>
     /// One player's voice. The peer that controls it records through Steam while the push to talk key is held and sends each

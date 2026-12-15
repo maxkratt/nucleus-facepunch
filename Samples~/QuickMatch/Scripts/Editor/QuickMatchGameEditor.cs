@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="QuickMatchGame"/>: the bootstrap, transport manager and transport it drives.

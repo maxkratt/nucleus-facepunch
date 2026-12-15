@@ -1,5 +1,4 @@
 using Nucleus.Connections;
-using Nucleus.Integrations.Unity;
 using Nucleus.Integrations.Unity.Managers.Transports;
 using Nucleus.Managers.Client;
 using Nucleus.Managers.Transports;
@@ -10,7 +9,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Connection = Nucleus.Connections.Connection;
 
-namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch
 {
     /// <summary>
     /// Starts the match in the game scene: the chosen host serves and names itself the lobby's game server, and every other member

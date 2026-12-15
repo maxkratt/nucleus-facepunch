@@ -1,6 +1,6 @@
 using System;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// The former name of <see cref="SteamConnectionStatus"/>.

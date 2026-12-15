@@ -1,11 +1,13 @@
+using System;
 using System.Threading.Tasks;
 using Nucleus.Integrations.Unity.Managers.Transports;
 using Nucleus.Integrations.Unity.Transports;
 using Nucleus.Managers.Core;
 using Nucleus.Transports;
 using UnityEngine;
+using UnityEngine.Serialization;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// Inspector-configurable component for the <see cref="FacepunchSockets"/> transport. Place it on the UnityCoreManager's GameObject;
@@ -101,10 +103,15 @@ namespace Nucleus.Integrations.Facepunch
         /// <remarks>Replaced at every start, since the transport manager adds the transport again each time.</remarks>
         public FacepunchSockets FacepunchSockets { get; private set; }
         /// <summary>
+        /// Renamed to <see cref="MaximumConnectionsFloor"/>.
+        /// </summary>
+        [Obsolete("MinimumMaximumConnections was renamed to MaximumConnectionsFloor; use MaximumConnectionsFloor instead.")]
+        public const uint MinimumMaximumConnections = MaximumConnectionsFloor;
+        /// <summary>
         /// The fewest connections the inspector lets a server accept.
         /// </summary>
         /// <remarks>Zero is left out because the engine reads it as <see cref="ServerConfiguration.UnsetMaximumConnections"/>, the transport's own maximum, and Steam has none, so zero would accept any number.</remarks>
-        public const uint MinimumMaximumConnections = 1;
+        public const uint MaximumConnectionsFloor = 1;
         /// <summary>
         /// How the server is reached.
         /// </summary>
@@ -176,22 +183,25 @@ namespace Nucleus.Integrations.Facepunch
         /// because every client of a listen server gets the rate at once and together they can exceed a home upload.
         /// </remarks>
         [SerializeField]
+        [FormerlySerializedAs("_sendRateMinimumKilobytesPerSecond")]
         [Tooltip("Rate Steam never sends slower than on a connection. A SteamID server sends each client at this rate, so raise it to deliver large messages faster, within the host's upload across all clients. Applies to the whole process. Zero leaves Steam's value alone.")]
-        private uint _sendRateMinimumKilobytesPerSecond = 256;
+        private uint _minimumSendRateKilobytesPerSecond = 256;
         /// <summary>
         /// The send rate Steam never rises above on a connection, in kilobytes (1,024 bytes) per second.
         /// </summary>
         /// <remarks>Process-wide. Defaults to 4 MiB a second rather than Steam's 256 KiB, so a late join or a large burst can use a good link.</remarks>
         [SerializeField]
+        [FormerlySerializedAs("_sendRateMaximumKilobytesPerSecond")]
         [Tooltip("Rate Steam never sends faster than on a connection. Applies to the whole process. Zero leaves Steam's value alone.")]
-        private uint _sendRateMaximumKilobytesPerSecond = 4096;
+        private uint _maximumSendRateKilobytesPerSecond = 4096;
         /// <summary>
         /// The most bytes Steam holds queued on a connection before it refuses a send.
         /// </summary>
         /// <remarks>Process-wide. Defaults to 2 MiB rather than Steam's 512 KiB so a large late join or scene load fits.</remarks>
         [SerializeField]
+        [FormerlySerializedAs("_sendBufferSizeBytes")]
         [Tooltip("Data Steam may hold queued per connection. Applies to the whole process. Reliable messages past it wait; only one message larger than it closes the link. Zero leaves Steam's value alone.")]
-        private uint _sendBufferSizeBytes = 2 * 1024 * 1024;
+        private uint _sendBufferBytes = 2 * 1024 * 1024;
         /// <summary>
         /// True to admit a client only once Steam has confirmed its auth session ticket, through a <see cref="SteamTicketAuthenticator"/>.
         /// </summary>
@@ -237,9 +247,9 @@ namespace Nucleus.Integrations.Facepunch
             FacepunchSockets.MaximumClientPacketBytes = _maximumClientPacketBytes;
             FacepunchSockets.PerConnectionReceiveEnabled = _perConnectionReceiveEnabled;
             FacepunchSockets.ShareSteamIdsEnabled = _shareSteamIdsEnabled;
-            FacepunchSockets.SendRateMinimumKilobytesPerSecond = _sendRateMinimumKilobytesPerSecond;
-            FacepunchSockets.SendRateMaximumKilobytesPerSecond = _sendRateMaximumKilobytesPerSecond;
-            FacepunchSockets.SendBufferSizeBytes = _sendBufferSizeBytes;
+            FacepunchSockets.MinimumSendRateKilobytesPerSecond = _minimumSendRateKilobytesPerSecond;
+            FacepunchSockets.MaximumSendRateKilobytesPerSecond = _maximumSendRateKilobytesPerSecond;
+            FacepunchSockets.SendBufferBytes = _sendBufferBytes;
             FacepunchSockets.ConnectingClientFilter = _connectingClientFilter;
 
             if (_ticketAuthenticationEnabled)

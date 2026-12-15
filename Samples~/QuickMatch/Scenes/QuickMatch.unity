@@ -367,7 +367,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: aa8236d60c864bc89b98abb25db1d995, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples.QuickMatch::Nucleus.Integrations.Facepunch.Samples.QuickMatch.QuickMatchPanel
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch::Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch.QuickMatchPanel
   _steamBootstrap: {fileID: 1315130350}
   _targetPlayerCount: 2
   _guiSkin: {fileID: 11400000, guid: 3506a195b952488cae094262820e6c74, type: 2}
@@ -382,7 +382,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e65bc0f76e484221963906ebef5e6ea4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples::Nucleus.Integrations.Facepunch.Samples.SteamBootstrap
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples::Nucleus.Integrations.Unity.Facepunch.Samples.SteamBootstrap
   _appId: 480
   _relaunchThroughSteamEnabled: 0
   _gameServerEnabled: 0

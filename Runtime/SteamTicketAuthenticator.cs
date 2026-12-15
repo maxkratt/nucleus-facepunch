@@ -11,10 +11,10 @@ using Nucleus.Transports;
 using Steamworks;
 using NetIdentity = Steamworks.Data.NetIdentity;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
-    /// An <see cref="Managers.Server.IClientAuthenticator"/> that admits a client only once Steam has confirmed its auth session ticket
+    /// An <see cref="Nucleus.Managers.Server.IClientAuthenticator"/> that admits a client only once Steam has confirmed its auth session ticket
     /// belongs to the SteamID its <see cref="FacepunchSockets"/> link was authenticated as, and that it owns the game.
     /// </summary>
     /// <remarks>
@@ -23,7 +23,7 @@ namespace Nucleus.Integrations.Facepunch
     /// paired in process, is approved at once. Sessions open on the same interface Facepunch's networking uses: the user's when it is
     /// up, otherwise the game server's.
     /// </remarks>
-    public class SteamTicketAuthenticator : Managers.Server.IClientAuthenticator, INetworkLoopStepCallback
+    public class SteamTicketAuthenticator : Nucleus.Managers.Server.IClientAuthenticator, INetworkLoopStepCallback
     {
         /// <summary>
         /// Decides whether a connecting client may continue to the ticket check.
@@ -69,7 +69,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Steam's verdicts, applied on the loop thread.
         /// </summary>
-        private readonly ConcurrentQueue<TicketVerdict> _ticketVerdicts = new();
+        private readonly ConcurrentQueue<TicketResponse> _ticketResponses = new();
         /// <summary>
         /// This peer's own tickets once Steam has answered for them, applied on the loop thread.
         /// </summary>
@@ -180,8 +180,8 @@ namespace Nucleus.Integrations.Facepunch
         /// <param name="stepDelta">Delta information about the step.</param>
         void INetworkLoopStepCallback.OnNetworkLoopStep(NetworkLoopSteps networkLoopStep, StepDelta stepDelta)
         {
-            while (_ticketVerdicts.TryDequeue(out TicketVerdict ticketVerdict))
-                ApplyTicketVerdict(ticketVerdict);
+            while (_ticketResponses.TryDequeue(out TicketResponse ticketResponse))
+                ApplyTicketResponse(ticketResponse);
 
             while (_ownTicketResults.TryDequeue(out OwnTicketResult ownTicketResult))
                 ApplyOwnTicketResult(ownTicketResult);
@@ -257,15 +257,15 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Approves or refuses a client as Steam judged its ticket.
         /// </summary>
-        /// <param name="ticketVerdict">Steam's verdict.</param>
-        private void ApplyTicketVerdict(TicketVerdict ticketVerdict)
+        /// <param name="ticketResponse">Steam's verdict.</param>
+        private void ApplyTicketResponse(TicketResponse ticketResponse)
         {
-            ulong steamId = ticketVerdict.SteamId;
+            ulong steamId = ticketResponse.SteamId;
 
             if (!_sessionConnectionsBySteamId.TryGetValue(steamId, out Connection connection))
                 return;
 
-            AuthResponse authResponse = ticketVerdict.Response;
+            AuthResponse authResponse = ticketResponse.Response;
 
             if (authResponse is AuthResponse.OK)
             {
@@ -448,12 +448,12 @@ namespace Nucleus.Integrations.Facepunch
         /// <param name="steamId">The account the ticket belongs to.</param>
         /// <param name="ownerSteamId">The account that owns the game.</param>
         /// <param name="authResponse">Steam's verdict.</param>
-        private void OnTicketResponse(SteamId steamId, SteamId ownerSteamId, AuthResponse authResponse) => _ticketVerdicts.Enqueue(new(steamId.Value, authResponse));
+        private void OnTicketResponse(SteamId steamId, SteamId ownerSteamId, AuthResponse authResponse) => _ticketResponses.Enqueue(new(steamId.Value, authResponse));
 
         /// <summary>
         /// One of Steam's verdicts on a ticket.
         /// </summary>
-        private readonly struct TicketVerdict
+        private readonly struct TicketResponse
         {
             /// <summary>
             /// The account the ticket belongs to.
@@ -469,7 +469,7 @@ namespace Nucleus.Integrations.Facepunch
             /// </summary>
             /// <param name="steamId">The account the ticket belongs to.</param>
             /// <param name="response">Steam's verdict.</param>
-            public TicketVerdict(ulong steamId, AuthResponse response)
+            public TicketResponse(ulong steamId, AuthResponse response)
             {
                 SteamId = steamId;
                 Response = response;

@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.Lobbies.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="LobbiesPanel"/>: the bootstrap, transport manager and transport it drives, and the lobby size.

@@ -246,7 +246,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 541591a545c94e23a8363e7a885ec177, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples.VoiceChat::Nucleus.Integrations.Facepunch.Samples.VoiceChat.VoiceChatPlayer
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat::Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat.VoiceChatPlayer
   _pushToTalkKey: 36
   _audioSource: {fileID: 8637755300875621083}
   _bodyRenderer: {fileID: 7271355026741975966}
@@ -262,7 +262,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08bcc2d21317400b93383c705bbfb280, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples::Nucleus.Integrations.Facepunch.Samples.PlayerNameTag
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples::Nucleus.Integrations.Unity.Facepunch.Samples.PlayerNameTag
   IsSpeaking: 0
   _guiSkin: {fileID: 11400000, guid: 3506a195b952488cae094262820e6c74, type: 2}
   _heightOffset: 1.4
@@ -279,7 +279,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e948f592982a4eb395cbae8154a282e5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples::Nucleus.Integrations.Facepunch.Samples.PlayerMover
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples::Nucleus.Integrations.Unity.Facepunch.Samples.PlayerMover
   _moveSpeed: 6
   _groundOffset: 1
   _respawnHeight: -20

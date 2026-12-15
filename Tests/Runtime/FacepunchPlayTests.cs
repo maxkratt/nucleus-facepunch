@@ -23,7 +23,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Nucleus.Integrations.Facepunch.Tests
+namespace Nucleus.Integrations.Unity.Facepunch.Tests
 {
     /// <summary>
     /// Play mode coverage of <see cref="FacepunchSockets"/> on a running Steam: a host's own client and a host kicking it, a remote client,
@@ -77,7 +77,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
         /// <summary>
         /// The send rate floor the bulk join case raises Steam's to, matching the component's default ceiling, in kilobytes per second.
         /// </summary>
-        private const uint RaisedSendRateMinimumKilobytesPerSecond = 4096;
+        private const uint RaisedMinimumSendRateKilobytesPerSecond = 4096;
         /// <summary>
         /// The length of the first client's payload in the per-connection case, distinct so each arrival can be told apart.
         /// </summary>
@@ -548,9 +548,9 @@ namespace Nucleus.Integrations.Facepunch.Tests
         [Timeout(300000)]
         public IEnumerator RemoteClient_JoinsAndIsSentABulkWorldState_ArrivesWholeWhileStateFlows([Values(0u, 100u)] uint latencyMilliseconds, [Values(false, true)] bool isSendRateFloorRaised)
         {
-            uint sendRateMinimumKilobytesPerSecond = isSendRateFloorRaised ? RaisedSendRateMinimumKilobytesPerSecond : FacepunchSockets.UnsetSendSetting;
+            uint minimumSendRateKilobytesPerSecond = isSendRateFloorRaised ? RaisedMinimumSendRateKilobytesPerSecond : FacepunchSockets.UnsetSendSetting;
 
-            yield return StartServerAndRemoteClient(out UnityCoreManager serverCoreManager, out UnityCoreManager clientCoreManager, out UnityTransportManager _, sendRateMinimumKilobytesPerSecond);
+            yield return StartServerAndRemoteClient(out UnityCoreManager serverCoreManager, out UnityCoreManager clientCoreManager, out UnityTransportManager _, minimumSendRateKilobytesPerSecond);
             Assert.IsTrue(TryGetRemoteClientConnection(serverCoreManager, out Connection remoteClientConnection), "The server holds no remote client.");
 
             FacepunchSockets serverFacepunchSockets = (FacepunchSockets)serverCoreManager.GetComponent<UnityTransportManager>().Transports[0];
@@ -1063,8 +1063,8 @@ namespace Nucleus.Integrations.Facepunch.Tests
             // Steam's send settings are process wide and each peer writes its own at start, so both carry the small buffer.
             UseIpAddressingAndSendRate(serverFacepunchSockets, port, RefusalSendRateKilobytesPerSecond);
             UseIpAddressingAndSendRate(clientFacepunchSockets, port, RefusalSendRateKilobytesPerSecond);
-            serverFacepunchSockets.SendBufferSizeBytes = RefusalSendBufferBytes;
-            clientFacepunchSockets.SendBufferSizeBytes = RefusalSendBufferBytes;
+            serverFacepunchSockets.SendBufferBytes = RefusalSendBufferBytes;
+            clientFacepunchSockets.SendBufferBytes = RefusalSendBufferBytes;
             serverFacepunchSockets.SendFailed += OnSendFailed;
 
             try
@@ -1400,8 +1400,8 @@ namespace Nucleus.Integrations.Facepunch.Tests
         {
             facepunchSockets.Addressing = FacepunchAddressing.IpAddress;
             facepunchSockets.SetPort(port);
-            facepunchSockets.SendRateMinimumKilobytesPerSecond = sendRateKilobytesPerSecond;
-            facepunchSockets.SendRateMaximumKilobytesPerSecond = sendRateKilobytesPerSecond;
+            facepunchSockets.MinimumSendRateKilobytesPerSecond = sendRateKilobytesPerSecond;
+            facepunchSockets.MaximumSendRateKilobytesPerSecond = sendRateKilobytesPerSecond;
         }
 
         /// <summary>
@@ -1456,13 +1456,13 @@ namespace Nucleus.Integrations.Facepunch.Tests
         /// <param name="serverCoreManager">The server peer.</param>
         /// <param name="clientCoreManager">The client peer.</param>
         /// <param name="clientTransportManager">The client peer's transport manager.</param>
-        /// <param name="sendRateMinimumKilobytesPerSecond">The send rate floor the server gives its connections, or <see cref="FacepunchSockets.UnsetSendSetting"/> for Steam's.</param>
+        /// <param name="minimumSendRateKilobytesPerSecond">The send rate floor the server gives its connections, or <see cref="FacepunchSockets.UnsetSendSetting"/> for Steam's.</param>
         /// <param name="isShareSteamIdsEnabled">Whether the server shares SteamIDs with its clients.</param>
         /// <param name="isPerConnectionReceiveEnabled">Whether the server receives each client through its own call.</param>
         /// <param name="bindAddress">The address the server listens on.</param>
         /// <param name="clientHost">The host the client dials, with the port added, an IPv6 one written in brackets.</param>
         /// <returns>The coroutine driving the start.</returns>
-        private IEnumerator StartServerAndRemoteClient(out UnityCoreManager serverCoreManager, out UnityCoreManager clientCoreManager, out UnityTransportManager clientTransportManager, uint sendRateMinimumKilobytesPerSecond = FacepunchSockets.UnsetSendSetting, bool isShareSteamIdsEnabled = false, bool isPerConnectionReceiveEnabled = false, string bindAddress = "localhost", string clientHost = "127.0.0.1")
+        private IEnumerator StartServerAndRemoteClient(out UnityCoreManager serverCoreManager, out UnityCoreManager clientCoreManager, out UnityTransportManager clientTransportManager, uint minimumSendRateKilobytesPerSecond = FacepunchSockets.UnsetSendSetting, bool isShareSteamIdsEnabled = false, bool isPerConnectionReceiveEnabled = false, string bindAddress = "localhost", string clientHost = "127.0.0.1")
         {
             ushort port = ProbeFreeUdpPort();
 
@@ -1471,7 +1471,7 @@ namespace Nucleus.Integrations.Facepunch.Tests
             clientCoreManager = NewPeer("SteamClient", out clientTransportManager, out FacepunchTransport clientFacepunchTransport);
             clientFacepunchTransport.RemoteAddress = $"{clientHost}:{port}";
 
-            return StartServerAndRemoteClient(serverCoreManager, serverTransportManager, clientCoreManager, clientTransportManager, port, sendRateMinimumKilobytesPerSecond, isShareSteamIdsEnabled, isPerConnectionReceiveEnabled);
+            return StartServerAndRemoteClient(serverCoreManager, serverTransportManager, clientCoreManager, clientTransportManager, port, minimumSendRateKilobytesPerSecond, isShareSteamIdsEnabled, isPerConnectionReceiveEnabled);
         }
 
         /// <summary>
@@ -1482,19 +1482,19 @@ namespace Nucleus.Integrations.Facepunch.Tests
         /// <param name="clientCoreManager">The client peer.</param>
         /// <param name="clientTransportManager">The client peer's transport manager.</param>
         /// <param name="port">The loopback port the server listens on.</param>
-        /// <param name="sendRateMinimumKilobytesPerSecond">The send rate floor the server gives its connections, or <see cref="FacepunchSockets.UnsetSendSetting"/> for Steam's.</param>
+        /// <param name="minimumSendRateKilobytesPerSecond">The send rate floor the server gives its connections, or <see cref="FacepunchSockets.UnsetSendSetting"/> for Steam's.</param>
         /// <param name="isShareSteamIdsEnabled">Whether the server shares SteamIDs with its clients.</param>
         /// <param name="isPerConnectionReceiveEnabled">Whether the server receives each client through its own call.</param>
         /// <returns>The coroutine driving the start.</returns>
         /// <remarks>The component carries no addressing setter, so the engine transport each start builds is switched to IP addressing before it starts.</remarks>
-        private static IEnumerator StartServerAndRemoteClient(UnityCoreManager serverCoreManager, UnityTransportManager serverTransportManager, UnityCoreManager clientCoreManager, UnityTransportManager clientTransportManager, ushort port, uint sendRateMinimumKilobytesPerSecond, bool isShareSteamIdsEnabled, bool isPerConnectionReceiveEnabled)
+        private static IEnumerator StartServerAndRemoteClient(UnityCoreManager serverCoreManager, UnityTransportManager serverTransportManager, UnityCoreManager clientCoreManager, UnityTransportManager clientTransportManager, ushort port, uint minimumSendRateKilobytesPerSecond, bool isShareSteamIdsEnabled, bool isPerConnectionReceiveEnabled)
         {
             yield return WaitForTask(serverTransportManager.EnsureAddedAsync());
 
             FacepunchSockets serverFacepunchSockets = (FacepunchSockets)serverTransportManager.Transports[0];
             serverFacepunchSockets.Addressing = FacepunchAddressing.IpAddress;
             serverFacepunchSockets.SetPort(port);
-            serverFacepunchSockets.SendRateMinimumKilobytesPerSecond = sendRateMinimumKilobytesPerSecond;
+            serverFacepunchSockets.MinimumSendRateKilobytesPerSecond = minimumSendRateKilobytesPerSecond;
             serverFacepunchSockets.ShareSteamIdsEnabled = isShareSteamIdsEnabled;
             serverFacepunchSockets.PerConnectionReceiveEnabled = isPerConnectionReceiveEnabled;
 

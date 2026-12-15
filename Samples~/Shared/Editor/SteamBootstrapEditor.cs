@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="SteamBootstrap"/>: the App ID, then either the relaunch check or the game server option

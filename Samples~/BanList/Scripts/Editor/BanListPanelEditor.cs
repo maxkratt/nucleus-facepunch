@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.BanList.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.BanList.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="BanListPanel"/>: the bootstrap, transport manager and transport it drives.

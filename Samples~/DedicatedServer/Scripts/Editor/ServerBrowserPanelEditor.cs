@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.DedicatedServer.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.DedicatedServer.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="ServerBrowserPanel"/>: the bootstrap, transport manager and transport it drives, and the search timeout.

@@ -1,6 +1,6 @@
 using ConnectionStatus = Steamworks.Data.ConnectionStatus;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// Steam's live view of one link: its ping, its quality each way, its rates and what is still queued on it.

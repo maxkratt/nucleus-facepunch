@@ -1,15 +1,12 @@
 {
-    "name": "Nucleus.Integrations.Facepunch",
-    "rootNamespace": "Nucleus.Integrations.Facepunch",
+    "name": "Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies.Editor",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies.Editor",
     "references": [
-        "Nucleus.Integrations.Unity"
+        "Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies",
+        "Nucleus.Integrations.Unity.Editor"
     ],
     "includePlatforms": [
-        "Editor",
-        "LinuxStandalone64",
-        "macOSStandalone",
-        "WindowsStandalone32",
-        "WindowsStandalone64"
+        "Editor"
     ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

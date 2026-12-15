@@ -148,7 +148,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 65d4bb2c49fd4cc381d9bd1c9875c09c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples.QuickStart::Nucleus.Integrations.Facepunch.Samples.QuickStart.QuickStartPlayer
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart::Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart.QuickStartPlayer
   _bodyRenderer: {fileID: 7271355026741975966}
 --- !u!114 &8993015776705088704
 MonoBehaviour:
@@ -161,7 +161,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08bcc2d21317400b93383c705bbfb280, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples::Nucleus.Integrations.Facepunch.Samples.PlayerNameTag
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples::Nucleus.Integrations.Unity.Facepunch.Samples.PlayerNameTag
   IsSpeaking: 0
   _guiSkin: {fileID: 11400000, guid: 3506a195b952488cae094262820e6c74, type: 2}
   _heightOffset: 1.4
@@ -178,7 +178,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e948f592982a4eb395cbae8154a282e5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples::Nucleus.Integrations.Facepunch.Samples.PlayerMover
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples::Nucleus.Integrations.Unity.Facepunch.Samples.PlayerMover
   _moveSpeed: 6
   _groundOffset: 1
   _respawnHeight: -20

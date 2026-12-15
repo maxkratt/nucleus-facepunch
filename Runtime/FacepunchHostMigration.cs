@@ -5,7 +5,7 @@ using Nucleus.Integrations.Unity.Transports;
 using Nucleus.Transports;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// Host migration over Steam Networking Sockets: a session survives losing whoever hosts it, whether peers reach each other by SteamID,
@@ -81,7 +81,7 @@ namespace Nucleus.Integrations.Facepunch
             if (_facepunchSockets.ServerFakeAddress is null && !_facepunchSockets.IsServerFakeIpRefused)
                 _facepunchSockets.ServerFakeIpSettled += OnServerFakeIpSettled;
             else
-                TryOpenSession();
+                RetryOpenSession();
         }
 
         /// <inheritdoc/>
@@ -101,14 +101,14 @@ namespace Nucleus.Integrations.Facepunch
         private void OnServerFakeIpSettled()
         {
             _facepunchSockets.ServerFakeIpSettled -= OnServerFakeIpSettled;
-            TryOpenSession();
+            RetryOpenSession();
         }
 
         /// <summary>
         /// Opens the session when Steam granted an address and the server is still running without one, otherwise logs why it cannot.
         /// </summary>
         /// <remarks>A peer already hosting or being promoted publishes its address through its own hosting start and is left alone.</remarks>
-        private void TryOpenSession()
+        private void RetryOpenSession()
         {
             if (Migration is null || Migration.State is NewfarmMigrationState.Hosting or NewfarmMigrationState.Promoting)
                 return;

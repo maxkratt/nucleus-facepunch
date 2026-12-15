@@ -2,7 +2,7 @@ using System;
 using Nucleus.Managers.Rpc;
 using Nucleus.Serializers;
 
-namespace Nucleus.Integrations.Facepunch.Samples.VoiceChat
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat
 {
     /// <summary>
     /// One chunk of a player's voice, compressed by Steam, sent on that player's own object to everyone who observes it.

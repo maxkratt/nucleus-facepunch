@@ -64,12 +64,12 @@ The Lobbies sample (`LobbiesPanel`) shows the whole flow, including joining by t
 ## Behaviour worth knowing
 
 - **IL2CPP servers:** turn on Per-Connection Receive (`PerConnectionReceiveEnabled`). Facepunch's `SocketManager.Receive` allocates 232 bytes per message under IL2CPP; receiving each client through its own call avoids it. No difference on Mono.
-- **SteamId servers send at the minimum send rate**, 256 KiB/s by default, not the maximum. Large messages and bursts to clients are slow there (50 MiB took 206 s). Raise Minimum Send Rate (`SendRateMinimumKilobytesPerSecond`) within the host's upload across all clients.
+- **SteamId servers send at the minimum send rate**, 256 KiB/s by default, not the maximum. Large messages and bursts to clients are slow there (50 MiB took 206 s). Raise Minimum Send Rate (`MinimumSendRateKilobytesPerSecond`) within the host's upload across all clients.
 - **A leave over SteamId reaches the server 3 to 8 seconds late**, against milliseconds over `IpAddress`. Send a game message before leaving if the server must react at once.
 - Every send setting and timeout is process wide (Facepunch has no per-connection options), applied at each start.
 - Each message carries its channel in a one byte header, so `DatagramOverheadBytes` is 1.
 - Kick reasons arrive: a kick closes with Steam's linger. Close reasons are logged once per drop.
-- A reliable send Steam refuses (send buffer full) closes the link and is logged naming the send buffer. Raise `SendBufferSizeBytes` for large bursts.
+- A reliable send Steam refuses (send buffer full) closes the link and is logged naming the send buffer. Raise `SendBufferBytes` for large bursts.
 - `SetNetworkConditions` simulates latency and loss only; jitter, reordering and duplication are logged as ignored. It is process wide, and the host's own client is unaffected.
 - A FakeIp grant can come seconds after a game server's logon; `ServerFakeAddress` is null until then and again once the server stops, and a slow grant logs a warning, then applies.
 - Call Facepunch only while `SteamClient.IsValid` (or `SteamServer.IsValid`): some calls, `NetAddress.ToString()` among them, crash the process after `Shutdown`.

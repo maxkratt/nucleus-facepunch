@@ -1,9 +1,9 @@
 {
-    "name": "Nucleus.Integrations.Facepunch.Samples.BanList",
-    "rootNamespace": "Nucleus.Integrations.Facepunch.Samples.BanList",
+    "name": "Nucleus.Integrations.Unity.Facepunch.Samples.BanList",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch.Samples.BanList",
     "references": [
-        "Nucleus.Integrations.Facepunch",
-        "Nucleus.Integrations.Facepunch.Samples",
+        "Nucleus.Integrations.Unity.Facepunch",
+        "Nucleus.Integrations.Unity.Facepunch.Samples",
         "Nucleus.Integrations.Unity"
     ],
     "includePlatforms": [

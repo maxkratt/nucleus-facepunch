@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.QuickStart.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="QuickStartPlayer"/>: the tinted renderer.

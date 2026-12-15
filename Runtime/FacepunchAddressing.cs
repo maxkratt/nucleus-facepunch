@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// What a <see cref="FacepunchSockets"/> client dials to reach the server, which also decides how the server listens.

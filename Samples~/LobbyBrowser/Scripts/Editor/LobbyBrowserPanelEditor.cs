@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Samples.LobbyBrowser.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.LobbyBrowser.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="LobbyBrowserPanel"/>: the bootstrap, transport manager and transport it drives, the hosted lobby size and the search result limit.

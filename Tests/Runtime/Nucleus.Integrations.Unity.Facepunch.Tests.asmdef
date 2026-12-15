@@ -1,8 +1,8 @@
 {
-    "name": "Nucleus.Integrations.Facepunch.Tests",
-    "rootNamespace": "Nucleus.Integrations.Facepunch.Tests",
+    "name": "Nucleus.Integrations.Unity.Facepunch.Tests",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch.Tests",
     "references": [
-        "Nucleus.Integrations.Facepunch",
+        "Nucleus.Integrations.Unity.Facepunch",
         "Nucleus.Integrations.Unity",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

@@ -15,7 +15,7 @@ using NetAddress = Steamworks.Data.NetAddress;
 using NetIdentity = Steamworks.Data.NetIdentity;
 using SteamConnection = Steamworks.Data.Connection;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// The server half of <see cref="FacepunchSockets"/>: listens on Steam in the transport's <see cref="FacepunchSockets.Addressing"/> and
@@ -23,7 +23,7 @@ namespace Nucleus.Integrations.Facepunch
     /// </summary>
     /// <remarks>
     /// Facepunch's callbacks are queued and applied on the network loop thread. This peer's own client is keyed by
-    /// <see cref="LoopbackSteamConnection"/>, and its roster entry is the client socket's own Connection, which this socket only borrows.
+    /// <see cref="PairedClientSteamConnection"/>, and its roster entry is the client socket's own Connection, which this socket only borrows.
     /// </remarks>
     public class FacepunchServerSocket : CommonSocket, ISocketManager
     {
@@ -53,7 +53,7 @@ namespace Nucleus.Integrations.Facepunch
         /// </summary>
         private List<IncomingPacket> _currentReceivedPackets;
         /// <summary>
-        /// True when the running server receives through one <see cref="FacepunchServerLink"/> per client.
+        /// True when the running server receives through one <see cref="FacepunchConnectionReceiver"/> per client.
         /// </summary>
         private bool _isPerConnectionReceive;
         /// <summary>
@@ -63,11 +63,11 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// The socket id this peer's own client was admitted with, or <see cref="Connection.UnsetId"/> while it is not paired.
         /// </summary>
-        private uint _loopbackSocketId = Connection.UnsetId;
+        private uint _pairedClientSocketId = Connection.UnsetId;
         /// <summary>
         /// Remote clients by the Steam connection carrying them.
         /// </summary>
-        /// <remarks>The host's own client paired in process is keyed by <see cref="LoopbackSteamConnection"/>.</remarks>
+        /// <remarks>The host's own client paired in process is keyed by <see cref="PairedClientSteamConnection"/>.</remarks>
         private readonly Dictionary<SteamConnection, Connection> _connectionsBySteamConnection = new();
         /// <summary>
         /// The Steam connection carrying each remote client, so an outbound packet can be addressed.
@@ -76,7 +76,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// The receive wrapper of each remote client while <see cref="_isPerConnectionReceive"/> is on.
         /// </summary>
-        private readonly Dictionary<SteamConnection, FacepunchServerLink> _serverLinks = new();
+        private readonly Dictionary<SteamConnection, FacepunchConnectionReceiver> _connectionReceivers = new();
         /// <summary>
         /// The pieces received so far of each client's split reliable packet.
         /// </summary>
@@ -104,7 +104,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Connection changes Facepunch reported, applied by the next receive.
         /// </summary>
-        private readonly ConcurrentQueue<FacepunchStatusChange> _statusChanges = new();
+        private readonly ConcurrentQueue<FacepunchStateChange> _stateChanges = new();
         /// <summary>
         /// Fake addresses Steam granted, applied by the next receive.
         /// </summary>
@@ -116,7 +116,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// The key of this peer's own client, which has no Steam connection.
         /// </summary>
-        private static readonly SteamConnection LoopbackSteamConnection = default;
+        private static readonly SteamConnection PairedClientSteamConnection = default;
         /// <summary>
         /// How long a departed client's socket id is held before it is given out again, in minutes.
         /// </summary>
@@ -188,7 +188,7 @@ namespace Nucleus.Integrations.Facepunch
                 _refusedSteamConnections.RemoveAt(lastIndex);
 
                 if (_connectionsBySteamConnection.TryGetValue(refusedSteamConnection, out Connection connection))
-                    DisconnectRemoteClient(connection, isLingering: false);
+                    DisconnectRemoteClient(connection, isAfterDelivery: false);
             }
         }
 
@@ -197,20 +197,20 @@ namespace Nucleus.Integrations.Facepunch
         /// </summary>
         /// <param name="steamId">This peer's SteamID, which is the paired client's address.</param>
         /// <returns><see langword="true"/> when the engine admitted the client.</returns>
-        internal bool TryPairLoopbackClient(ulong steamId) => TryAdmitClient(LoopbackSteamConnection, steamId);
+        internal bool TryPairLocalClient(ulong steamId) => TryAdmitClient(PairedClientSteamConnection, steamId);
 
         /// <summary>
         /// Tells the engine this peer's own client has left the server, if it was paired.
         /// </summary>
-        internal void UnpairLoopbackClient()
+        internal void UnpairLocalClient()
         {
-            if (!_connectionsBySteamConnection.Remove(LoopbackSteamConnection, out Connection loopbackConnection))
+            if (!_connectionsBySteamConnection.Remove(PairedClientSteamConnection, out Connection pairedClientConnection))
                 return;
 
-            _steamConnectionsByConnection.Remove(loopbackConnection);
+            _steamConnectionsByConnection.Remove(pairedClientConnection);
             ReturnPackets(IncomingPackets);
 
-            NotifyRemoteDisconnected(loopbackConnection, TakeLoopbackSocketId());
+            NotifyRemoteDisconnected(pairedClientConnection, TakePairedClientSocketId());
         }
 
         /// <summary>
@@ -218,21 +218,24 @@ namespace Nucleus.Integrations.Facepunch
         /// </summary>
         /// <param name="outgoingPacket">The client's packet. Its payload is copied, so the caller hands it back to the engine.</param>
         /// <returns><see langword="true"/> when the client is paired and the packet was taken.</returns>
-        internal bool TryEnqueueLoopbackPacket(OutgoingPacket outgoingPacket)
+        internal bool TryReceiveLocalPacket(OutgoingPacket outgoingPacket)
         {
-            if (!_connectionsBySteamConnection.TryGetValue(LoopbackSteamConnection, out Connection loopbackConnection))
+            if (!_connectionsBySteamConnection.TryGetValue(PairedClientSteamConnection, out Connection pairedClientConnection))
                 return false;
 
-            IncomingPackets.Enqueue(new(CopyIntoOwnedPayload(outgoingPacket.Payload, out _), outgoingPacket.Channel, loopbackConnection));
+            IncomingPackets.Enqueue(new(CopyIntoOwnedPayload(outgoingPacket.Payload, out _), outgoingPacket.Channel, pairedClientConnection));
 
             return true;
         }
 
         /// <summary>
-        /// Rents a fresh Connection for this socket unless the server is running.
+        /// Recycles this socket's Connection unless its server is running, for the client half starting a link to another peer.
         /// </summary>
-        /// <remarks>A pure client attributes inbound packets to this socket's Connection, so a new client link needs it clean too.</remarks>
-        internal void RecycleConnectionUnlessListening()
+        /// <remarks>
+        /// A socket that is not serving lends its Connection to the client half as the stand-in for the remote server, so each such link
+        /// takes a fresh one. A running server's Connection describes this peer's own server and is kept.
+        /// </remarks>
+        internal void RecycleStandInUnlessHosting()
         {
             if (!IsListening)
                 RecycleConnection();
@@ -261,12 +264,12 @@ namespace Nucleus.Integrations.Facepunch
         internal void OnClientMessage(SteamConnection steamConnection, IntPtr data, int size)
         {
             // A client dropped earlier this frame can still have messages waiting; they belong to nobody now.
-            if (_currentReceivedPackets is null || !_connectionsBySteamConnection.TryGetValue(steamConnection, out Connection sender))
+            if (_currentReceivedPackets is null || !_connectionsBySteamConnection.TryGetValue(steamConnection, out Connection senderConnection))
                 return;
 
             uint maximumClientPacketBytes = _facepunchSockets.MaximumClientPacketBytes;
 
-            if (FacepunchMessages.TryCreatePacket(data, size, sender, steamConnection, _splitPackets, maximumClientPacketBytes, out IncomingPacket incomingPacket, out bool isOverLimit))
+            if (FacepunchMessages.TryCreatePacket(data, size, senderConnection, steamConnection, _splitPackets, maximumClientPacketBytes, out IncomingPacket incomingPacket, out bool isOverLimit))
                 _currentReceivedPackets.Add(incomingPacket);
             else if (isOverLimit && !_overLimitSteamConnections.Contains(steamConnection))
                 _overLimitSteamConnections.Add(steamConnection);
@@ -282,11 +285,11 @@ namespace Nucleus.Integrations.Facepunch
         protected override Task<ConnectionStateChangeResult> DisconnectAsync() => GetResultTask(Stop());
 
         /// <inheritdoc/>
-        protected override Task<ConnectionStateChangeResult> DisconnectRemoteClientAsync(Connection connection) => GetResultTask(DisconnectRemoteClient(connection, isLingering: false));
+        protected override Task<ConnectionStateChangeResult> DisconnectRemoteClientAsync(Connection connection) => GetResultTask(DisconnectRemoteClient(connection, isAfterDelivery: false));
 
         /// <inheritdoc/>
         /// <remarks>Steam's linger keeps the connection open until the reliable data already queued on it has been acknowledged, which is what a kick's reason needs.</remarks>
-        protected override Task<ConnectionStateChangeResult> DisconnectRemoteClientAfterDeliveryAsync(Connection connection) => GetResultTask(DisconnectRemoteClient(connection, isLingering: true));
+        protected override Task<ConnectionStateChangeResult> DisconnectRemoteClientAfterDeliveryAsync(Connection connection) => GetResultTask(DisconnectRemoteClient(connection, isAfterDelivery: true));
 
         /// <inheritdoc/>
         protected override void SendPacket(OutgoingPacket outgoingPacket)
@@ -298,9 +301,9 @@ namespace Nucleus.Integrations.Facepunch
                 return;
             }
 
-            if (steamConnection == LoopbackSteamConnection)
+            if (steamConnection == PairedClientSteamConnection)
             {
-                _facepunchSockets.ClientSocket.EnqueueLoopbackPacket(new(CopyIntoOwnedPayload(outgoingPacket.Payload, out _), outgoingPacket.Channel, Connection));
+                _facepunchSockets.ClientSocket.EnqueueLocalPacket(new(CopyIntoOwnedPayload(outgoingPacket.Payload, out _), outgoingPacket.Channel, Connection));
                 Nucleus.Managers.Transports.TransportManager.NotifyPacketOffloaded(outgoingPacket);
 
                 return;
@@ -358,7 +361,7 @@ namespace Nucleus.Integrations.Facepunch
             {
                 Logger<FacepunchServerSocket>.LogError($"Steam could not open a [{_facepunchSockets.Addressing}] listen socket.");
 
-                FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Server, LocalConnectionState.Disconnected, Connection);
+                FacepunchSockets.TryChangeLocalState(TransportManager, NetworkRole.Server, LocalConnectionState.Disconnected, Connection);
 
                 return ConnectionStateChangeResult.UnspecifiedError;
             }
@@ -453,7 +456,7 @@ namespace Nucleus.Integrations.Facepunch
                 // Facepunch raises nothing for a refused request, so this read is the only place the refusal can be heard.
                 IsFakeIpRefused = true;
                 Logger<FacepunchServerSocket>.LogError($"Steam did not grant a fake address: [{result}]. Clients cannot reach this server by one.");
-                _facepunchSockets.NotifyServerFakeIpSettled();
+                _facepunchSockets.RaiseServerFakeIpSettled();
             }
         }
 
@@ -468,7 +471,7 @@ namespace Nucleus.Integrations.Facepunch
             _facepunchSockets.ServerFakeAddress = netAddress.ToString();
 
             Logger<FacepunchServerSocket>.LogInformation($"Steam granted this server the fake address [{_facepunchSockets.ServerFakeAddress}].");
-            _facepunchSockets.NotifyServerFakeIpSettled();
+            _facepunchSockets.RaiseServerFakeIpSettled();
         }
 
         /// <summary>
@@ -481,7 +484,7 @@ namespace Nucleus.Integrations.Facepunch
                 return ConnectionStateChangeResult.AlreadyInState;
 
             // A host's own client loses its server with it, as it would over a socket.
-            if (_connectionsBySteamConnection.ContainsKey(LoopbackSteamConnection))
+            if (_connectionsBySteamConnection.ContainsKey(PairedClientSteamConnection))
             {
                 _facepunchSockets.ClientSocket.Stop();
 
@@ -493,7 +496,7 @@ namespace Nucleus.Integrations.Facepunch
             List<Connection> departingConnections = new(_steamConnectionsByConnection.Keys);
 
             foreach (Connection departingConnection in departingConnections)
-                DisconnectRemoteClient(departingConnection, isLingering: false);
+                DisconnectRemoteClient(departingConnection, isAfterDelivery: false);
 
             ReleaseListenSocket();
             FacepunchSockets.ChangeLocalStateToDisconnected(TransportManager, NetworkRole.Server, Connection);
@@ -505,9 +508,9 @@ namespace Nucleus.Integrations.Facepunch
         /// Closes one remote client's link and tells the engine it is gone.
         /// </summary>
         /// <param name="connection">The client to drop.</param>
-        /// <param name="isLingering">True to keep the Steam connection open until its queued reliable data is acknowledged.</param>
+        /// <param name="isAfterDelivery">True to close once the client has received the reliable data already sent to it.</param>
         /// <returns>The result of the disconnect.</returns>
-        private ConnectionStateChangeResult DisconnectRemoteClient(Connection connection, bool isLingering)
+        private ConnectionStateChangeResult DisconnectRemoteClient(Connection connection, bool isAfterDelivery)
         {
             if (!IsListening)
                 return ConnectionStateChangeResult.InvalidSocketState;
@@ -517,26 +520,26 @@ namespace Nucleus.Integrations.Facepunch
 
             _connectionsBySteamConnection.Remove(steamConnection);
             _departedSteamConnections.Remove(steamConnection);
-            _serverLinks.Remove(steamConnection);
+            _connectionReceivers.Remove(steamConnection);
 
-            if (steamConnection == LoopbackSteamConnection)
+            if (steamConnection == PairedClientSteamConnection)
             {
                 ReturnPackets(IncomingPackets);
 
                 // The host's own client is told its server dropped it, once what it was already sent has dispatched.
-                _facepunchSockets.ClientSocket.OnLoopbackDropped();
+                _facepunchSockets.ClientSocket.NotifyLocalPairingStopped();
 
-                return NotifyRemoteDisconnected(connection, TakeLoopbackSocketId());
+                return NotifyRemoteDisconnected(connection, TakePairedClientSocketId());
             }
 
             if (!FacepunchSockets.IsSteamShutDown())
             {
                 // A kick's reason has to reach Steam before the close, or the linger has nothing to deliver.
-                if (isLingering)
+                if (isAfterDelivery)
                     _sendQueue.ReleaseAllQueuedReliableSends(steamConnection);
 
                 FlushQueuedMessages();
-                steamConnection.Close(isLingering, FacepunchMessages.ApplicationCloseReason, "Disconnected by the server.");
+                steamConnection.Close(linger: isAfterDelivery, FacepunchMessages.ApplicationCloseReason, "Disconnected by the server.");
             }
 
             _sendQueue.Discard(steamConnection);
@@ -581,8 +584,8 @@ namespace Nucleus.Integrations.Facepunch
             if (_fakeIpDeadlineTimestamp is not UnsetTimestamp && Stopwatch.GetTimestamp() >= _fakeIpDeadlineTimestamp)
                 ReadFakeIp();
 
-            while (TransportManager is not null && _statusChanges.TryDequeue(out FacepunchStatusChange statusChange))
-                ApplyStatusChange(statusChange);
+            while (TransportManager is not null && _stateChanges.TryDequeue(out FacepunchStateChange stateChange))
+                ApplyStateChange(stateChange);
 
             if (TransportManager is null)
                 return;
@@ -597,8 +600,8 @@ namespace Nucleus.Integrations.Facepunch
 
             if (_isPerConnectionReceive)
             {
-                foreach (KeyValuePair<SteamConnection, FacepunchServerLink> serverLink in _serverLinks)
-                    serverLink.Value.Receive(FacepunchMessages.MaximumMessagesPerReceive, receiveToEnd: true);
+                foreach (KeyValuePair<SteamConnection, FacepunchConnectionReceiver> connectionReceiver in _connectionReceivers)
+                    connectionReceiver.Value.Receive(FacepunchMessages.MaximumMessagesPerReceive, receiveToEnd: true);
             }
             else
             {
@@ -625,31 +628,31 @@ namespace Nucleus.Integrations.Facepunch
                     continue;
 
                 Logger<FacepunchServerSocket>.LogWarning($"Steam client [{connection.RemoteAddress}] sent a packet larger than [{_facepunchSockets.MaximumClientPacketBytes}] bytes, so it was disconnected.");
-                DisconnectRemoteClient(connection, isLingering: false);
+                DisconnectRemoteClient(connection, isAfterDelivery: false);
             }
         }
 
         /// <summary>
         /// Accepts, admits or drops a client as Facepunch reported it.
         /// </summary>
-        /// <param name="statusChange">The change.</param>
-        private void ApplyStatusChange(FacepunchStatusChange statusChange)
+        /// <param name="stateChange">The change.</param>
+        private void ApplyStateChange(FacepunchStateChange stateChange)
         {
-            SteamConnection steamConnection = statusChange.SteamConnection;
+            SteamConnection steamConnection = stateChange.SteamConnection;
 
-            switch (statusChange.State)
+            switch (stateChange.State)
             {
                 case ConnectionState.Connecting:
-                    AcceptOrRefuse(steamConnection, statusChange.SteamId);
+                    AcceptOrRefuse(steamConnection, stateChange.SteamId);
                     break;
                 case ConnectionState.Connected:
-                    if (!TryAdmitClient(steamConnection, statusChange.SteamId))
+                    if (!TryAdmitClient(steamConnection, stateChange.SteamId))
                         steamConnection.Close(linger: false, FacepunchMessages.ApplicationCloseReason, "Refused by the server.");
 
                     break;
                 case ConnectionState.ClosedByPeer:
                 case ConnectionState.ProblemDetectedLocally:
-                    Logger<FacepunchServerSocket>.LogInformation($"A client closed: [{statusChange.EndReason}].");
+                    Logger<FacepunchServerSocket>.LogInformation($"A client closed: [{stateChange.EndReason}].");
 
                     // Steam keeps a closed connection's handle until it is closed locally too; an admitted client keeps it one pass longer.
                     if (!_connectionsBySteamConnection.ContainsKey(steamConnection))
@@ -697,7 +700,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Registers a client with the engine and starts receiving its messages.
         /// </summary>
-        /// <param name="steamConnection">The Steam connection carrying it, or <see cref="LoopbackSteamConnection"/> for this peer's own client.</param>
+        /// <param name="steamConnection">The Steam connection carrying it, or <see cref="PairedClientSteamConnection"/> for this peer's own client.</param>
         /// <param name="steamId">Who it is, as Steam authenticated it.</param>
         /// <returns><see langword="true"/> when the engine admitted the client.</returns>
         /// <remarks>Both maps are filled before the engine hears of the client, because admitting it runs its authentication synchronously, and the reply that admits it is sent from there.</remarks>
@@ -710,14 +713,14 @@ namespace Nucleus.Integrations.Facepunch
                 return false;
             }
 
-            bool isLoopback = steamConnection == LoopbackSteamConnection;
+            bool isPairedClient = steamConnection == PairedClientSteamConnection;
             Connection connection;
 
-            if (isLoopback)
+            if (isPairedClient)
             {
                 connection = _facepunchSockets.ClientSocket.Connection;
                 connection.SetRemoteAddress(steamId.ToString());
-                _loopbackSocketId = socketId;
+                _pairedClientSocketId = socketId;
             }
             else
             {
@@ -725,7 +728,7 @@ namespace Nucleus.Integrations.Facepunch
                 connection.Initialize(socketId, isEmulated: false, Transport, remoteAddress: steamId.ToString());
 
                 if (_isPerConnectionReceive)
-                    _serverLinks[steamConnection] = new(this, steamConnection);
+                    _connectionReceivers[steamConnection] = new(this, steamConnection);
             }
 
             _connectionsBySteamConnection[steamConnection] = connection;
@@ -740,13 +743,13 @@ namespace Nucleus.Integrations.Facepunch
 
             _connectionsBySteamConnection.Remove(steamConnection);
             _steamConnectionsByConnection.Remove(connection);
-            _serverLinks.Remove(steamConnection);
+            _connectionReceivers.Remove(steamConnection);
             _socketIdPool.ReturnUnsafe(socketId);
 
             // Borrowed from the client socket, which alone returns it to the pool, so it is released rather than pooled.
-            if (isLoopback)
+            if (isPairedClient)
             {
-                _loopbackSocketId = Connection.UnsetId;
+                _pairedClientSocketId = Connection.UnsetId;
                 connection.ReleaseRosterEntry();
             }
             else
@@ -761,10 +764,10 @@ namespace Nucleus.Integrations.Facepunch
         /// Takes the socket id this peer's own client was admitted with.
         /// </summary>
         /// <returns>The id, or <see cref="Connection.UnsetId"/> when it was not paired.</returns>
-        private uint TakeLoopbackSocketId()
+        private uint TakePairedClientSocketId()
         {
-            uint socketId = _loopbackSocketId;
-            _loopbackSocketId = Connection.UnsetId;
+            uint socketId = _pairedClientSocketId;
+            _pairedClientSocketId = Connection.UnsetId;
 
             return socketId;
         }
@@ -783,7 +786,7 @@ namespace Nucleus.Integrations.Facepunch
             _fakeIpDeadlineTimestamp = UnsetTimestamp;
             _fakeIpResults.Clear();
             _facepunchSockets.ServerFakeAddress = null;
-            _facepunchSockets.NotifyServerFakeIpSettled();
+            _facepunchSockets.RaiseServerFakeIpSettled();
 
             if (_socketManager is not null)
             {
@@ -825,7 +828,7 @@ namespace Nucleus.Integrations.Facepunch
 
             _sendQueue.Discard(steamConnection);
             FacepunchMessages.DiscardSplitPacket(_splitPackets, steamConnection);
-            _serverLinks.Remove(steamConnection);
+            _connectionReceivers.Remove(steamConnection);
 
             if (!_connectionsBySteamConnection.Remove(steamConnection, out Connection connection))
                 return;
@@ -841,11 +844,11 @@ namespace Nucleus.Integrations.Facepunch
             if (localConnectionState is not LocalConnectionState.Disconnected)
                 return;
 
-            if (!_connectionsBySteamConnection.TryGetValue(LoopbackSteamConnection, out Connection loopbackConnection) || !ReferenceEquals(connection, loopbackConnection))
+            if (!_connectionsBySteamConnection.TryGetValue(PairedClientSteamConnection, out Connection pairedClientConnection) || !ReferenceEquals(connection, pairedClientConnection))
                 return;
 
-            _facepunchSockets.ClientSocket.OnLoopbackDropped();
-            UnpairLoopbackClient();
+            _facepunchSockets.ClientSocket.NotifyLocalPairingStopped();
+            UnpairLocalClient();
         }
 
         /// <summary>
@@ -855,13 +858,13 @@ namespace Nucleus.Integrations.Facepunch
         private void OnFakeIpResult(NetAddress netAddress) => _fakeIpResults.Enqueue(netAddress);
 
         /// <inheritdoc/>
-        void ISocketManager.OnConnecting(SteamConnection connection, ConnectionInfo info) => _statusChanges.Enqueue(new(connection, info));
+        void ISocketManager.OnConnecting(SteamConnection connection, ConnectionInfo info) => _stateChanges.Enqueue(new(connection, info));
 
         /// <inheritdoc/>
-        void ISocketManager.OnConnected(SteamConnection connection, ConnectionInfo info) => _statusChanges.Enqueue(new(connection, info));
+        void ISocketManager.OnConnected(SteamConnection connection, ConnectionInfo info) => _stateChanges.Enqueue(new(connection, info));
 
         /// <inheritdoc/>
-        void ISocketManager.OnDisconnected(SteamConnection connection, ConnectionInfo info) => _statusChanges.Enqueue(new(connection, info));
+        void ISocketManager.OnDisconnected(SteamConnection connection, ConnectionInfo info) => _stateChanges.Enqueue(new(connection, info));
 
         /// <inheritdoc/>
         void ISocketManager.OnMessage(SteamConnection connection, NetIdentity identity, IntPtr data, int size, long messageNum, long recvTime, int channel) => OnClientMessage(connection, data, size);
@@ -874,13 +877,13 @@ namespace Nucleus.Integrations.Facepunch
 
             _connectionsBySteamConnection.Clear();
             _steamConnectionsByConnection.Clear();
-            _serverLinks.Clear();
+            _connectionReceivers.Clear();
             _departedSteamConnections.Clear();
             _refusedSteamConnections.Clear();
             _overLimitSteamConnections.Clear();
             FacepunchMessages.DiscardSplitPackets(_splitPackets);
             _sendQueue.Clear();
-            _statusChanges.Clear();
+            _stateChanges.Clear();
             _fakeIpResults.Clear();
             ReturnPackets(IncomingPackets);
 
@@ -889,7 +892,7 @@ namespace Nucleus.Integrations.Facepunch
             _isPerConnectionReceive = false;
             _fakeIpDeadlineTimestamp = UnsetTimestamp;
             IsFakeIpRefused = false;
-            _loopbackSocketId = Connection.UnsetId;
+            _pairedClientSocketId = Connection.UnsetId;
             _facepunchSockets = null;
 
             base.OnReturn();

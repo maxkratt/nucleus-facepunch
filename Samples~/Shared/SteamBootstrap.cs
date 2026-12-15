@@ -3,7 +3,7 @@ using Nucleus.Integrations.Unity.Managers.Transports;
 using Steamworks;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples
+namespace Nucleus.Integrations.Unity.Facepunch.Samples
 {
     /// <summary>
     /// Owns Steam for a sample scene: it initializes the user's Steam, or a Steam game server, pumps its callbacks, and shuts it down

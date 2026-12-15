@@ -1,7 +1,7 @@
 using Nucleus.Integrations.Unity.Editor;
 using UnityEditor;
 
-namespace Nucleus.Integrations.Facepunch.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="FacepunchHostMigration"/>: the shared host migration inspector, with the address an IP address

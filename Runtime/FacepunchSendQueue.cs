@@ -9,7 +9,7 @@ using ConnectionStatus = Steamworks.Data.ConnectionStatus;
 using SendType = Steamworks.Data.SendType;
 using SteamConnection = Steamworks.Data.Connection;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// One socket's outbound messages: unreliable ones go to Steam at once, and reliable ones wait here until their link has room.

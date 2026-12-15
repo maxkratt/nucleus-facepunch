@@ -16,7 +16,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Nucleus.Integrations.Facepunch.Tests
+namespace Nucleus.Integrations.Unity.Facepunch.Tests
 {
     /// <summary>
     /// Play mode coverage of the transport outliving Steam: a game that shuts Steam down while a server and a client are still up.

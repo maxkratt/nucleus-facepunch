@@ -12,7 +12,7 @@ using Nucleus.Transports;
 using Steamworks;
 using NetAddress = Steamworks.Data.NetAddress;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// Carries a session over Steam Networking Sockets on behalf of a newfarm directory, which is the whole of what this transport
@@ -58,10 +58,10 @@ namespace Nucleus.Integrations.Facepunch
         }
 
         /// <inheritdoc/>
-        public bool IsHostingLinkUp => IsLinkUp(NetworkRole.Server);
+        public bool IsHostingLinkUp => IsLocalStateConnected(NetworkRole.Server);
 
         /// <inheritdoc/>
-        public bool IsJoinedLinkUp => IsLinkUp(NetworkRole.Client);
+        public bool IsJoinedLinkUp => IsLocalStateConnected(NetworkRole.Client);
 
         /// <summary>
         /// The address other peers reach this peer's server at when peers are addressed by IP address, such as a public address with a
@@ -177,7 +177,7 @@ namespace Nucleus.Integrations.Facepunch
                 return SessionHostResult.LocalFailure;
             }
 
-            bool isLinkOpened = await ConnectClientAsync(timeoutMilliseconds);
+            bool isLinkOpened = await TryConnectClientAsync(timeoutMilliseconds);
 
             if (isLinkOpened)
                 return SessionHostResult.Success;
@@ -268,7 +268,7 @@ namespace Nucleus.Integrations.Facepunch
         /// budget of zero lends nothing. The wait is heard only once the connect has returned, and the state read then covers a link that
         /// opened or failed inside it; both run on the network loop thread, so no change falls between them.
         /// </remarks>
-        private async Task<bool> ConnectClientAsync(uint timeoutMilliseconds)
+        private async Task<bool> TryConnectClientAsync(uint timeoutMilliseconds)
         {
             uint configuredTimeoutMilliseconds = _facepunchSockets.ConnectTimeoutMilliseconds;
 
@@ -375,7 +375,7 @@ namespace Nucleus.Integrations.Facepunch
         /// </summary>
         /// <param name="networkRole">Which side to ask about.</param>
         /// <returns><see langword="true"/> when that side is connected.</returns>
-        private bool IsLinkUp(NetworkRole networkRole) => _facepunchSockets.TryGetLocalConnection(networkRole, out Connection connection) && connection.LocalState is LocalConnectionState.Connected;
+        private bool IsLocalStateConnected(NetworkRole networkRole) => _facepunchSockets.TryGetLocalConnection(networkRole, out Connection connection) && connection.LocalState is LocalConnectionState.Connected;
 
         /// <summary>
         /// Ends the wait for a fake address.

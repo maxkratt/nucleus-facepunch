@@ -7,7 +7,7 @@ using Steamworks.Data;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch
 {
     /// <summary>
     /// The matchmaking panel: one Find Match button that searches open lobbies at widening distances, joins the first with room, or

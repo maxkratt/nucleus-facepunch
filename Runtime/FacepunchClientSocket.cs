@@ -15,7 +15,7 @@ using NetAddress = Steamworks.Data.NetAddress;
 using NetIdentity = Steamworks.Data.NetIdentity;
 using SteamConnection = Steamworks.Data.Connection;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// The client half of <see cref="FacepunchSockets"/>: dials the server the transport's <see cref="FacepunchSockets.Addressing"/> points
@@ -60,7 +60,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// True while the client is paired in process with this peer's own server.
         /// </summary>
-        private bool _isLoopback;
+        private bool _isLocallyPaired;
         /// <summary>
         /// True while the client is connecting but holds its dial until Steam's relay network status has settled.
         /// </summary>
@@ -86,7 +86,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Link changes Facepunch reported, applied by the next receive.
         /// </summary>
-        private readonly ConcurrentQueue<FacepunchStatusChange> _statusChanges = new();
+        private readonly ConcurrentQueue<FacepunchStateChange> _stateChanges = new();
         /// <summary>
         /// The numbers of connects whose <see cref="FacepunchSockets.ConnectTimeoutMilliseconds"/> ran out, applied by the next receive.
         /// </summary>
@@ -98,7 +98,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// The Steam connection value of a client with no link.
         /// </summary>
-        private static readonly SteamConnection NoSteamConnection = default;
+        private static readonly SteamConnection UnsetSteamConnection = default;
 
         /// <inheritdoc/>
         public override void Initialize(Transport transport)
@@ -149,13 +149,13 @@ namespace Nucleus.Integrations.Facepunch
         /// <returns>The result of the stop.</returns>
         internal ConnectionStateChangeResult Stop()
         {
-            if (!_isLoopback && !_isDialHeld && _connectionManager is null && Connection.LocalState is LocalConnectionState.Disconnected)
+            if (!_isLocallyPaired && !_isDialHeld && _connectionManager is null && Connection.LocalState is LocalConnectionState.Disconnected)
                 return ConnectionStateChangeResult.AlreadyInState;
 
             _isDialHeld = false;
 
-            if (_isLoopback)
-                ReleaseLoopback();
+            if (_isLocallyPaired)
+                DisconnectLocallyPaired();
             else
                 CloseSteamConnection();
 
@@ -172,12 +172,12 @@ namespace Nucleus.Integrations.Facepunch
         /// Ends the in-process pairing from the server's side, which has dropped this peer's own client or heard its link drop.
         /// </summary>
         /// <remarks>The link is dropped once the packets the server already handed over have dispatched; they stay queued for the next receive.</remarks>
-        internal void OnLoopbackDropped()
+        internal void NotifyLocalPairingStopped()
         {
-            if (!_isLoopback)
+            if (!_isLocallyPaired)
                 return;
 
-            _isLoopback = false;
+            _isLocallyPaired = false;
 
             if (State is LocalConnectionState.Connected)
                 DeferLocalClientLinkDrop();
@@ -187,7 +187,7 @@ namespace Nucleus.Integrations.Facepunch
         /// Takes a packet this peer's own server sent its paired client, for the next receive.
         /// </summary>
         /// <param name="incomingPacket">The packet, owning its payload.</param>
-        internal void EnqueueLoopbackPacket(IncomingPacket incomingPacket) => IncomingPackets.Enqueue(incomingPacket);
+        internal void EnqueueLocalPacket(IncomingPacket incomingPacket) => IncomingPackets.Enqueue(incomingPacket);
 
         /// <summary>
         /// Reads Steam's live status of the client's link to the server.
@@ -227,9 +227,9 @@ namespace Nucleus.Integrations.Facepunch
         /// <inheritdoc/>
         protected override void SendPacket(OutgoingPacket outgoingPacket)
         {
-            if (_isLoopback)
+            if (_isLocallyPaired)
             {
-                if (State is LocalConnectionState.Connected && _facepunchSockets.ServerSocket.TryEnqueueLoopbackPacket(outgoingPacket))
+                if (State is LocalConnectionState.Connected && _facepunchSockets.ServerSocket.TryReceiveLocalPacket(outgoingPacket))
                     Nucleus.Managers.Transports.TransportManager.NotifyPacketOffloaded(outgoingPacket);
                 else
                     Nucleus.Managers.Transports.TransportManager.NotifyPacketFailed(outgoingPacket);
@@ -258,7 +258,7 @@ namespace Nucleus.Integrations.Facepunch
             if (_isLinkDropDue)
             {
                 CloseSteamConnection();
-                FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
+                FacepunchSockets.TryChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
 
                 return;
             }
@@ -279,11 +279,11 @@ namespace Nucleus.Integrations.Facepunch
             if (_isDialHeld && (IsRelayStatusSettled(SteamNetworkingUtils.Status) || Stopwatch.GetTimestamp() >= _dialHoldDeadlineTimestamp))
             {
                 _isDialHeld = false;
-                Dial();
+                OpenSteamConnection();
             }
 
-            while (_statusChanges.TryDequeue(out FacepunchStatusChange statusChange))
-                ApplyStatusChange(statusChange);
+            while (_stateChanges.TryDequeue(out FacepunchStateChange stateChange))
+                ApplyStateChange(stateChange);
 
             // Packets this peer's own server handed over in process, still delivered after it dropped the pairing.
             while (IncomingPackets.TryDequeue(out IncomingPacket incomingPacket))
@@ -311,7 +311,7 @@ namespace Nucleus.Integrations.Facepunch
             if (receivedPackets.Count > previousPacketCount && Connection.LocalState is LocalConnectionState.Connecting)
             {
                 StopConnectTimeout();
-                FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connected, Connection);
+                FacepunchSockets.TryChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connected, Connection);
             }
         }
 
@@ -321,7 +321,7 @@ namespace Nucleus.Integrations.Facepunch
         /// <returns>The result of the start. A Steam link is still connecting when this returns.</returns>
         private ConnectionStateChangeResult Start()
         {
-            if (_isLoopback || _isDialHeld || _connectionManager is not null)
+            if (_isLocallyPaired || _isDialHeld || _connectionManager is not null)
                 return ConnectionStateChangeResult.AlreadyInState;
 
             IsLastConnectRefused = false;
@@ -333,29 +333,29 @@ namespace Nucleus.Integrations.Facepunch
             RecycleConnection();
 
             FacepunchServerSocket serverSocket = _facepunchSockets.ServerSocket;
-            serverSocket.RecycleConnectionUnlessListening();
+            serverSocket.RecycleStandInUnlessHosting();
 
             ReturnPackets(IncomingPackets);
 
             // A peer running its own server only ever joins that server, so a target left over from an earlier join is ignored rather than dialled.
             if (serverSocket.IsListening)
             {
-                if (!IsTargetingSelf())
+                if (!IsOwnServerTargeted())
                     Logger<FacepunchClientSocket>.LogWarning($"Ignoring the target [{DescribeTarget()}] because this peer is running a server, whose client joins it. Stop the server first to join another.");
 
-                return StartLoopback(serverSocket);
+                return ConnectLocallyPaired(serverSocket);
             }
 
-            if (IsTargetingSelf())
-                return StartLoopback(serverSocket);
+            if (IsOwnServerTargeted())
+                return ConnectLocallyPaired(serverSocket);
 
-            if (!FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connecting, Connection))
+            if (!FacepunchSockets.TryChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connecting, Connection))
                 return ConnectionStateChangeResult.UnspecifiedError;
 
             StartConnectTimeout();
 
             if (IsRelayStatusSettled(SteamNetworkingUtils.Status))
-                return Dial();
+                return OpenSteamConnection();
 
             _isDialHeld = true;
             _dialHoldDeadlineTimestamp = Stopwatch.GetTimestamp() + DialHoldTimeoutSeconds * Stopwatch.Frequency;
@@ -367,11 +367,11 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Opens the client's Steam link, or walks the client back down when Steam refuses.
         /// </summary>
-        /// <returns>The result of the dial. The link is still connecting when this returns.</returns>
-        private ConnectionStateChangeResult Dial()
+        /// <returns>The result of the open. The link is still connecting when this returns.</returns>
+        private ConnectionStateChangeResult OpenSteamConnection()
         {
             _sendQueue.SendBufferBytes = _facepunchSockets.GetSendBufferBytes();
-            _connectionManager = Connect();
+            _connectionManager = CreateConnectionManager();
 
             if (_connectionManager is not null)
             {
@@ -383,16 +383,16 @@ namespace Nucleus.Integrations.Facepunch
             Logger<FacepunchClientSocket>.LogError($"Steam refused to connect to [{DescribeTarget()}].");
 
             StopConnectTimeout();
-            FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
+            FacepunchSockets.TryChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
 
             return ConnectionStateChangeResult.UnspecifiedError;
         }
 
         /// <summary>
-        /// Checks whether the client's target names this peer itself.
+        /// Checks whether the client's target is this peer's own server.
         /// </summary>
         /// <returns><see langword="true"/> when the client should join this peer's own server.</returns>
-        private bool IsTargetingSelf()
+        private bool IsOwnServerTargeted()
         {
             if (_facepunchSockets.Addressing is FacepunchAddressing.SteamId)
                 return _facepunchSockets.RemoteSteamId is FacepunchSockets.UnsetSteamId || _facepunchSockets.RemoteSteamId == FacepunchSockets.GetOwnSteamId();
@@ -401,11 +401,11 @@ namespace Nucleus.Integrations.Facepunch
         }
 
         /// <summary>
-        /// Opens the client's Steam link to the target <see cref="FacepunchSockets.Addressing"/> names.
+        /// Creates the connection manager that opens the client's Steam link to the target <see cref="FacepunchSockets.Addressing"/> names.
         /// </summary>
         /// <returns>The link, or <see langword="null"/> when Steam refused or the address could not be read.</returns>
         /// <remarks>Facepunch throws <see cref="ArgumentException"/> when Steam returns an invalid connection.</remarks>
-        private ConnectionManager Connect()
+        private ConnectionManager CreateConnectionManager()
         {
             try
             {
@@ -437,9 +437,9 @@ namespace Nucleus.Integrations.Facepunch
         /// Pairs the client with this peer's own running server.
         /// </summary>
         /// <param name="serverSocket">This peer's server socket.</param>
-        /// <returns>The result of the start.</returns>
+        /// <returns>The result of the connect.</returns>
         /// <remarks>The pairing is recorded before the server admits the client, because admitting it runs its authentication synchronously.</remarks>
-        private ConnectionStateChangeResult StartLoopback(FacepunchServerSocket serverSocket)
+        private ConnectionStateChangeResult ConnectLocallyPaired(FacepunchServerSocket serverSocket)
         {
             if (!serverSocket.IsListening)
             {
@@ -454,14 +454,14 @@ namespace Nucleus.Integrations.Facepunch
                 if (_facepunchSockets is null)
                     return ConnectionStateChangeResult.UnspecifiedError;
 
-                FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
+                FacepunchSockets.TryChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Disconnected, Connection);
 
                 return ConnectionStateChangeResult.UnspecifiedError;
             }
 
-            _isLoopback = true;
+            _isLocallyPaired = true;
 
-            if (serverSocket.TryPairLoopbackClient(FacepunchSockets.GetOwnSteamId()))
+            if (serverSocket.TryPairLocalClient(FacepunchSockets.GetOwnSteamId()))
                 return ConnectionStateChangeResult.Success;
 
             // Game code raised by the admission can remove the transport, which stops this socket and returns it to its pool.
@@ -476,27 +476,27 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Walks the client up or down as Facepunch reported its link.
         /// </summary>
-        /// <param name="statusChange">The change.</param>
-        private void ApplyStatusChange(FacepunchStatusChange statusChange)
+        /// <param name="stateChange">The change.</param>
+        private void ApplyStateChange(FacepunchStateChange stateChange)
         {
             // A change for a link this client has since closed or replaced.
-            if (statusChange.SteamConnection != GetSteamConnection())
+            if (stateChange.SteamConnection != GetSteamConnection())
                 return;
 
-            switch (statusChange.State)
+            switch (stateChange.State)
             {
                 case ConnectionState.Connected:
                     StopConnectTimeout();
-                    FacepunchSockets.ChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connected, Connection);
+                    FacepunchSockets.TryChangeLocalState(TransportManager, NetworkRole.Client, LocalConnectionState.Connected, Connection);
 
                     break;
                 case ConnectionState.ClosedByPeer:
                 case ConnectionState.ProblemDetectedLocally:
-                    Logger<FacepunchClientSocket>.LogInformation($"The link to the server closed: [{statusChange.EndReason}].");
+                    Logger<FacepunchClientSocket>.LogInformation($"The link to the server closed: [{stateChange.EndReason}].");
 
                     // Steam reports a server that closed the link before it opened as closed by its peer, and one that never answered as a local problem.
                     if (Connection.LocalState is LocalConnectionState.Connecting)
-                        IsLastConnectRefused = statusChange.State is ConnectionState.ClosedByPeer;
+                        IsLastConnectRefused = stateChange.State is ConnectionState.ClosedByPeer;
 
                     _isLinkDropDue = true;
 
@@ -507,12 +507,13 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Ends the in-process pairing, telling the server its own client left while the client's Connection still names its roster entry.
         /// </summary>
-        private void ReleaseLoopback()
+        /// <remarks>Only the pairing ends here; <see cref="Stop"/> walks the client's state down.</remarks>
+        private void DisconnectLocallyPaired()
         {
-            _isLoopback = false;
+            _isLocallyPaired = false;
             ReturnPackets(IncomingPackets);
 
-            _facepunchSockets.ServerSocket.UnpairLoopbackClient();
+            _facepunchSockets.ServerSocket.UnpairLocalClient();
         }
 
         /// <summary>
@@ -602,8 +603,8 @@ namespace Nucleus.Integrations.Facepunch
         /// <summary>
         /// Gets the client's Steam connection.
         /// </summary>
-        /// <returns>The connection, or <see cref="NoSteamConnection"/> without a link.</returns>
-        private SteamConnection GetSteamConnection() => _connectionManager?.Connection ?? NoSteamConnection;
+        /// <returns>The connection, or <see cref="UnsetSteamConnection"/> without a link.</returns>
+        private SteamConnection GetSteamConnection() => _connectionManager?.Connection ?? UnsetSteamConnection;
 
         /// <summary>
         /// Checks whether Steam has finished trying to reach its relay network, whether or not it succeeded.
@@ -619,10 +620,10 @@ namespace Nucleus.Integrations.Facepunch
         void IConnectionManager.OnConnecting(ConnectionInfo info) { }
 
         /// <inheritdoc/>
-        void IConnectionManager.OnConnected(ConnectionInfo info) => _statusChanges.Enqueue(new(GetSteamConnection(), info));
+        void IConnectionManager.OnConnected(ConnectionInfo info) => _stateChanges.Enqueue(new(GetSteamConnection(), info));
 
         /// <inheritdoc/>
-        void IConnectionManager.OnDisconnected(ConnectionInfo info) => _statusChanges.Enqueue(new(GetSteamConnection(), info));
+        void IConnectionManager.OnDisconnected(ConnectionInfo info) => _stateChanges.Enqueue(new(GetSteamConnection(), info));
 
         /// <inheritdoc/>
         void IConnectionManager.OnMessage(IntPtr data, int size, long messageNum, long recvTime, int channel)
@@ -642,13 +643,13 @@ namespace Nucleus.Integrations.Facepunch
             FacepunchMessages.DiscardSplitPackets(_splitPackets);
             _sendQueue.Clear();
             StopConnectTimeout();
-            _statusChanges.Clear();
+            _stateChanges.Clear();
             _expiredConnectNumbers.Clear();
             ReturnPackets(IncomingPackets);
 
             _connectionManager = null;
             _currentReceivedPackets = null;
-            _isLoopback = false;
+            _isLocallyPaired = false;
             _isDialHeld = false;
             _isLinkDropDue = false;
             _connectTimeoutMilliseconds = FacepunchSockets.UnsetConnectTimeoutMilliseconds;

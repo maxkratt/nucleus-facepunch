@@ -1,8 +1,8 @@
 {
-    "name": "Nucleus.Integrations.Facepunch.Samples.VoiceChat.Editor",
-    "rootNamespace": "Nucleus.Integrations.Facepunch.Samples.VoiceChat.Editor",
+    "name": "Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat.Editor",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat.Editor",
     "references": [
-        "Nucleus.Integrations.Facepunch.Samples.VoiceChat",
+        "Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat",
         "Nucleus.Integrations.Unity.Editor"
     ],
     "includePlatforms": [

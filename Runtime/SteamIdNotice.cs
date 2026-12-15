@@ -1,7 +1,7 @@
 using Nucleus.Managers.Messages;
 using Nucleus.Serializers;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// The server's word to a client that a connected client has a SteamID, or has left, sent while <see cref="FacepunchSockets.ShareSteamIdsEnabled"/> is on.

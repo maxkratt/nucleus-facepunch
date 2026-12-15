@@ -1,12 +1,15 @@
 {
-    "name": "Nucleus.Integrations.Facepunch.Samples.LobbyBrowser.Editor",
-    "rootNamespace": "Nucleus.Integrations.Facepunch.Samples.LobbyBrowser.Editor",
+    "name": "Nucleus.Integrations.Unity.Facepunch",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch",
     "references": [
-        "Nucleus.Integrations.Facepunch.Samples.LobbyBrowser",
-        "Nucleus.Integrations.Unity.Editor"
+        "Nucleus.Integrations.Unity"
     ],
     "includePlatforms": [
-        "Editor"
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
     ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

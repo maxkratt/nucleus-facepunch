@@ -8,7 +8,7 @@ using Nucleus.Transports;
 using Steamworks;
 using SteamConnection = Steamworks.Data.Connection;
 
-namespace Nucleus.Integrations.Facepunch
+namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// Reads received Steam messages into engine packets, and holds the layout and limits both sockets of <see cref="FacepunchSockets"/> share.
@@ -60,14 +60,14 @@ namespace Nucleus.Integrations.Facepunch
         /// </summary>
         /// <param name="data">The message, which Facepunch releases once the callback returns.</param>
         /// <param name="size">The message's length, in bytes, including its header.</param>
-        /// <param name="sender">The Connection the packet came from.</param>
+        /// <param name="senderConnection">The Connection the packet came from.</param>
         /// <param name="steamConnection">The Steam connection the message arrived on.</param>
         /// <param name="splitPackets">The socket's split packets, which a piece is added to.</param>
         /// <param name="maximumPacketBytes">The largest packet accepted, or <see cref="FacepunchSockets.UnsetMaximumClientPacketBytes"/> for no limit.</param>
         /// <param name="incomingPacket">The packet, owning a payload array rented from <see cref="TrackedArrayPool{T0}"/>.</param>
         /// <param name="isOverLimit"><see langword="true"/> when the message would take its packet past <paramref name="maximumPacketBytes"/>; the pieces joined so far have then been released, and the sender should be dropped.</param>
         /// <returns><see langword="true"/> when the message completed a packet.</returns>
-        internal static bool TryCreatePacket(IntPtr data, int size, Connection sender, SteamConnection steamConnection, Dictionary<SteamConnection, ArraySegment<byte>> splitPackets, uint maximumPacketBytes, out IncomingPacket incomingPacket, out bool isOverLimit)
+        internal static bool TryCreatePacket(IntPtr data, int size, Connection senderConnection, SteamConnection steamConnection, Dictionary<SteamConnection, ArraySegment<byte>> splitPackets, uint maximumPacketBytes, out IncomingPacket incomingPacket, out bool isOverLimit)
         {
             incomingPacket = default;
             isOverLimit = false;
@@ -94,7 +94,7 @@ namespace Nucleus.Integrations.Facepunch
                 byte[] payload = TrackedArrayPool<byte>.Rent(payloadBytes);
                 Marshal.Copy(payloadPointer, payload, 0, payloadBytes);
 
-                incomingPacket = new(new(payload, 0, payloadBytes), isReliable ? Channel.Reliable : Channel.Unreliable, sender);
+                incomingPacket = new(new(payload, 0, payloadBytes), isReliable ? Channel.Reliable : Channel.Unreliable, senderConnection);
 
                 return true;
             }
@@ -127,7 +127,7 @@ namespace Nucleus.Integrations.Facepunch
             }
 
             splitPackets.Remove(steamConnection);
-            incomingPacket = new(new(splitBytes, 0, splitLength), Channel.Reliable, sender);
+            incomingPacket = new(new(splitBytes, 0, splitLength), Channel.Reliable, senderConnection);
 
             return true;
         }

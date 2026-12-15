@@ -1,8 +1,8 @@
 {
-    "name": "Nucleus.Integrations.Facepunch.Samples.DedicatedServer.Editor",
-    "rootNamespace": "Nucleus.Integrations.Facepunch.Samples.DedicatedServer.Editor",
+    "name": "Nucleus.Integrations.Unity.Facepunch.Samples.LobbyBrowser.Editor",
+    "rootNamespace": "Nucleus.Integrations.Unity.Facepunch.Samples.LobbyBrowser.Editor",
     "references": [
-        "Nucleus.Integrations.Facepunch.Samples.DedicatedServer",
+        "Nucleus.Integrations.Unity.Facepunch.Samples.LobbyBrowser",
         "Nucleus.Integrations.Unity.Editor"
     ],
     "includePlatforms": [

@@ -3,7 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-namespace Nucleus.Integrations.Facepunch.Samples.QuickMatch.Editor
+namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch.Editor
 {
     /// <summary>
     /// Inspector presentation for <see cref="QuickMatchPanel"/>: its fields, and a warning with a fix while the sample's two scenes are not in the build.

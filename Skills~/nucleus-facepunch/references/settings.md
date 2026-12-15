@@ -1,6 +1,6 @@
 # Facepunch transport settings
 
-## FacepunchTransport component (Unity, `Nucleus.Integrations.Facepunch`)
+## FacepunchTransport component (Unity, `Nucleus.Integrations.Unity.Facepunch`)
 
 Values are copied into the engine `FacepunchSockets` when it is added. The `RemoteSteamId`, `RemoteAddress`, `ConnectingClientFilter` and `ClientAdmissionFilter` script properties also write through to that engine transport once it exists, applied at the next client start; `BindAddress` does the same, applied at the next server start. Zero in a send setting or timeout leaves Steam's value alone. Timeouts and send settings are process wide, since Facepunch has no per-connection options.
 
@@ -16,9 +16,9 @@ Values are copied into the engine `FacepunchSockets` when it is added. The `Remo
 | `_maximumConnections` | `250` (at least 1) | `Transport.SetMaximumConnections`; a full server refuses at accept, and a host's own client takes one place. The engine's `0` (any number) is reachable only from code |
 | `_maximumClientPacketBytes` | `8388608` (8 MiB) | `FacepunchSockets.MaximumClientPacketBytes`; a client whose packet (a split reliable one included) would pass it is disconnected; `0` (`UnsetMaximumClientPacketBytes`) sets no limit. Never applied to what a client receives |
 | `_perConnectionReceiveEnabled` | `false` | `FacepunchSockets.PerConnectionReceiveEnabled`; the server receives each client through its own `ConnectionManager.Receive` instead of `SocketManager.Receive`, which allocates 232 bytes per message under IL2CPP. Recommended for IL2CPP servers. Read at the next server start |
-| `_sendRateMinimumKilobytesPerSecond` | `256` (KiB/s) | `FacepunchSockets.SendRateMinimumKilobytesPerSecond`; a `SteamId` server sends each client at this rate, so it sets how fast large messages reach clients there |
-| `_sendRateMaximumKilobytesPerSecond` | `4096` (KiB/s) | `FacepunchSockets.SendRateMaximumKilobytesPerSecond` (Steam's default is 256 KiB/s) |
-| `_sendBufferSizeBytes` | `2097152` (2 MiB) | `FacepunchSockets.SendBufferSizeBytes`; reliable messages past it wait in the transport, and only one piece larger than it is refused and closes the link. Keep it at 512 KiB or more |
+| `_minimumSendRateKilobytesPerSecond` | `256` (KiB/s) | `FacepunchSockets.MinimumSendRateKilobytesPerSecond`; a `SteamId` server sends each client at this rate, so it sets how fast large messages reach clients there |
+| `_maximumSendRateKilobytesPerSecond` | `4096` (KiB/s) | `FacepunchSockets.MaximumSendRateKilobytesPerSecond` (Steam's default is 256 KiB/s) |
+| `_sendBufferBytes` | `2097152` (2 MiB) | `FacepunchSockets.SendBufferBytes`; reliable messages past it wait in the transport, and only one piece larger than it is refused and closes the link. Keep it at 512 KiB or more |
 | `_ticketAuthenticationEnabled` | `false` | Installs a `SteamTicketAuthenticator`; server and clients both need it on |
 | `_shareSteamIdsEnabled` | `false` | `FacepunchSockets.ShareSteamIdsEnabled`; the server tells every client each other client's SteamID. Only the server's value counts |
 

@@ -11,7 +11,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Nucleus.Integrations.Facepunch.Tests
+namespace Nucleus.Integrations.Unity.Facepunch.Tests
 {
     public partial class FacepunchPlayTests
     {

@@ -214,7 +214,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e0a86186669c49d289b812fc08d6c709, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples.QuickStart::Nucleus.Integrations.Facepunch.Samples.QuickStart.QuickStartPanel
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart::Nucleus.Integrations.Unity.Facepunch.Samples.QuickStart.QuickStartPanel
   _steamBootstrap: {fileID: 1331990814}
   _unityTransportManager: {fileID: 1331990816}
   _facepunchTransport: {fileID: 1331990815}
@@ -250,7 +250,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e65bc0f76e484221963906ebef5e6ea4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch.Samples::Nucleus.Integrations.Facepunch.Samples.SteamBootstrap
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch.Samples::Nucleus.Integrations.Unity.Facepunch.Samples.SteamBootstrap
   _appId: 480
   _relaunchThroughSteamEnabled: 0
   _gameServerEnabled: 0
@@ -269,7 +269,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 787ef6daf0320b54697dea731da01272, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Nucleus.Integrations.Facepunch::Nucleus.Integrations.Facepunch.FacepunchTransport
+  m_EditorClassIdentifier: Nucleus.Integrations.Unity.Facepunch::Nucleus.Integrations.Unity.Facepunch.FacepunchTransport
   _addressing: 0
   _remoteSteamId: 0
   _remoteAddress: 
