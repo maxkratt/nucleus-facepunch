@@ -218,7 +218,7 @@ namespace Nucleus.Integrations.Facepunch
         private SteamTicketAuthenticator _steamTicketAuthenticator;
 
         /// <inheritdoc/>
-        public override async Task<Transport> AddToAsync(CoreManager coreManager)
+        public override async Task<Transport> AddTransportAsync(CoreManager coreManager)
         {
             // The transport manager removes the transport on shutdown and adds it again on the next start, so the last start's authenticator goes first.
             _steamTicketAuthenticator?.Deinitialize();
