@@ -148,18 +148,18 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <remarks>Only the server's setting counts. A SteamID links to the player's public Steam profile, so leave this off where players should not learn who the others are.</remarks>
         public bool ShareSteamIdsEnabled;
         /// <summary>
-        /// The longest a client waits for its link to open before giving up, in milliseconds.
+        /// The longest a client waits for its connect to complete before giving up, in milliseconds, held by this transport.
         /// </summary>
         /// <remarks>
-        /// <see cref="UnsetConnectTimeoutMilliseconds"/> leaves it to Steam's connecting timeout, which still applies when it is shorter. A
-        /// deadline on this side, so changing it never touches links already open, as Steam's process-wide timeout would. Counts any wait for
-        /// Steam's relay network. Read at the next client start; a host's own client pairs in process at once.
+        /// <see cref="Nucleus.Transports.Configuration.ConnectingTimeoutSeconds"/> bounds the same connect but is written into Steam's
+        /// process-wide connection timeout, so it reaches every connection; the shorter applies. <see cref="UnsetConnectTimeoutMilliseconds"/>
+        /// leaves only that one. Counts any wait for Steam's relay network. Read at the next client start; a host's own client pairs in process at once.
         /// </remarks>
         public uint ConnectTimeoutMilliseconds = UnsetConnectTimeoutMilliseconds;
         /// <summary>
         /// An optional gate every client asking to connect passes before the engine sees it, or <see langword="null"/> to accept anyone while the server has room.
         /// </summary>
-        /// <remarks>Called on the network loop thread. A refused client is closed with a reason it can log.</remarks>
+        /// <remarks>Called on the network loop thread. A refused client is closed with a reason it can log. It runs before <see cref="SteamTicketAuthenticator.ClientAdmissionFilter"/>, which is asked once the engine has heard of the client and can refuse it with a notice that tells the player why.</remarks>
         public ConnectingClientFilterHandler ConnectingClientFilter;
         /// <inheritdoc/>
         /// <remarks>One, because Facepunch's receive callbacks report neither a message's flags nor its lane, so each message carries its channel in a header byte.</remarks>
@@ -209,7 +209,8 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// </summary>
         public const ulong UnsetSteamId = 0;
         /// <summary>
-        /// The <see cref="ConnectTimeoutMilliseconds"/> that leaves a connect to Steam's own timeout.
+        /// The <see cref="ConnectTimeoutMilliseconds"/> that leaves a connect to Steam's connecting timeout, which
+        /// <see cref="Nucleus.Transports.Configuration.ConnectingTimeoutSeconds"/> sets.
         /// </summary>
         public const uint UnsetConnectTimeoutMilliseconds = 0;
         /// <summary>

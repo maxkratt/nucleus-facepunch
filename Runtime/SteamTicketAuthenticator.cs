@@ -36,6 +36,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// Consulted on the network loop thread for each connecting client before it waits for a ticket, so a refused client costs no
         /// auth session, or <see langword="null"/> to admit every client to the ticket check. The host's own client skips it.
         /// </summary>
+        /// <remarks>Asked after <see cref="FacepunchSockets.ConnectingClientFilter"/> has let the client on, once the engine has heard of it.</remarks>
         public ClientAdmissionFilterHandler ClientAdmissionFilter;
         /// <summary>
         /// The engine this authenticator is registered with, or <see langword="null"/> while it is not.

@@ -548,8 +548,8 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// Starts waiting on <see cref="FacepunchSockets.ConnectTimeoutMilliseconds"/> for the connect just begun, unless it is unset.
         /// </summary>
         /// <remarks>
-        /// The wait is a deadline on this side rather than Steam's connecting timeout, which is process wide and read by every link already
-        /// open, so it is awaited off the loop thread and its expiry queued for the next receive.
+        /// The wait is a deadline on this side rather than Steam's connecting timeout, which is process wide and reaches every connection,
+        /// so it is awaited off the loop thread and its expiry queued for the next receive.
         /// </remarks>
         private void StartConnectTimeout()
         {

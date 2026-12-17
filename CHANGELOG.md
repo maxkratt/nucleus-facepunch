@@ -21,7 +21,7 @@ Works with Nucleus 0.7.0.
 
 ## Nucleus Facepunch.Steamworks 0.4.0
 - New `FacepunchSockets.SendFailed` event, raised with the side, the Connection, the channel and Steam's `Result` each time Steam refuses a message. `RefusedReliableSendCount` and `RefusedUnreliableSendCount` count the same refusals and are now read only.
-- New `FacepunchSockets.ConnectTimeoutMilliseconds`: the longest a client waits for its link to open before giving up. Zero, the default, leaves it to the Connecting Timeout. It is held by the transport, so unlike Steam's timeout it never touches links already open.
+- New `FacepunchSockets.ConnectTimeoutMilliseconds`: the longest a client waits for its connect to complete before giving up. Zero, the default, leaves it to the Connecting Timeout. It is held by the transport, so unlike Steam's process-wide timeout it never reaches other connections.
 - New `ClientAdmissionFilter` on `SteamTicketAuthenticator` and `FacepunchTransport`, a `bool (Connection, ulong steamId)` asked about each connecting client before it waits for its ticket. A client it refuses can be told why through `ServerManager.DenyClient(connection, notice)`.
 - New Ban List sample: kick, ban and blacklist players by SteamID, and tell a refused client why.
 - New Quick Match sample: one button matchmaking through invisible Steam lobbies, then a session only the lobby's members can join.

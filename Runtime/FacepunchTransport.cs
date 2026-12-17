@@ -66,7 +66,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <summary>
         /// An optional gate every client asking to connect passes before the engine sees it, or <see langword="null"/> to accept anyone while the server has room.
         /// </summary>
-        /// <remarks>Accepted at any time, and applied to clients asking after the call. See <see cref="FacepunchSockets.ConnectingClientFilter"/>.</remarks>
+        /// <remarks>Accepted at any time, and applied to clients asking after the call. It runs before <see cref="ClientAdmissionFilter"/>, which is asked once the engine has heard of the client and can refuse it with a notice that tells the player why. See <see cref="FacepunchSockets.ConnectingClientFilter"/>.</remarks>
         public FacepunchSockets.ConnectingClientFilterHandler ConnectingClientFilter
         {
             get => _connectingClientFilter;
@@ -81,7 +81,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <summary>
         /// Consulted for each connecting client before it waits for a ticket, or <see langword="null"/> to admit every client to the ticket check.
         /// </summary>
-        /// <remarks>Used only while Ticket Authentication is on. Accepted at any time and applied to the authenticator this component registers. See <see cref="SteamTicketAuthenticator.ClientAdmissionFilter"/>.</remarks>
+        /// <remarks>Used only while Ticket Authentication is on. Accepted at any time and applied to the authenticator this component registers. Asked after <see cref="ConnectingClientFilter"/> has let the client on. See <see cref="SteamTicketAuthenticator.ClientAdmissionFilter"/>.</remarks>
         public SteamTicketAuthenticator.ClientAdmissionFilterHandler ClientAdmissionFilter
         {
             get => _clientAdmissionFilter;
@@ -143,11 +143,11 @@ namespace Nucleus.Integrations.Unity.Facepunch
         [Tooltip("Local IPv4 or IPv6 address, or localhost, an IP address server listens on. Empty listens on every interface.")]
         private string _bindAddress = string.Empty;
         /// <summary>
-        /// Seconds a link may spend connecting before Steam gives up on it.
+        /// Seconds a connection may spend connecting before Steam gives up on it.
         /// </summary>
-        /// <remarks>Process-wide. Zero leaves Steam's value alone.</remarks>
+        /// <remarks>Process-wide. Zero leaves Steam's value alone. A client's <see cref="FacepunchSockets.ConnectTimeoutMilliseconds"/>, held by the transport, bounds the same connect, and the shorter applies.</remarks>
         [SerializeField]
-        [Tooltip("Seconds a link may spend connecting before Steam gives up. Applies to the whole process. Zero leaves Steam's value alone.")]
+        [Tooltip("Seconds a connection may spend connecting before Steam gives up. Applies to the whole process. Zero leaves Steam's value alone. A client's ConnectTimeoutMilliseconds, set in code, bounds the same connect, and the shorter applies.")]
         private ushort _connectingTimeoutSeconds = 10;
         /// <summary>
         /// Seconds a connected peer waits without hearing from the other side before Steam drops the link.
