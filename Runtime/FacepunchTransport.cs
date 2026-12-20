@@ -179,7 +179,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// </summary>
         /// <remarks>
         /// Process-wide. A <see cref="FacepunchAddressing.SteamId"/> server sends each client at this rate, not at the maximum, so it
-        /// decides how long a large reliable message or a burst takes to reach a client there. Defaults to Steam's 256 KiB a second,
+        /// decides how long a large reliable message or a burst takes to reach a client there. Defaults to Steam's 256 KB a second,
         /// because every client of a listen server gets the rate at once and together they can exceed a home upload.
         /// </remarks>
         [SerializeField]
@@ -189,7 +189,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <summary>
         /// The send rate Steam never rises above on a connection, in kilobytes (1,024 bytes) per second.
         /// </summary>
-        /// <remarks>Process-wide. Defaults to 4 MiB a second rather than Steam's 256 KiB, so a late join or a large burst can use a good link.</remarks>
+        /// <remarks>Process-wide. Defaults to 4 MiB a second rather than Steam's 256 KB, so a late join or a large burst can use a good link.</remarks>
         [SerializeField]
         [FormerlySerializedAs("_sendRateMaximumKilobytesPerSecond")]
         [Tooltip("Rate Steam never sends faster than on a connection. Applies to the whole process. Zero leaves Steam's value alone.")]
@@ -197,7 +197,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <summary>
         /// The most bytes Steam holds queued on a connection before it refuses a send.
         /// </summary>
-        /// <remarks>Process-wide. Defaults to 2 MiB rather than Steam's 512 KiB so a large late join or scene load fits.</remarks>
+        /// <remarks>Process-wide. Defaults to 2 MiB rather than Steam's 512 KB so a large late join or scene load fits.</remarks>
         [SerializeField]
         [FormerlySerializedAs("_sendBufferSizeBytes")]
         [Tooltip("Data Steam may hold queued per connection. Applies to the whole process. Reliable messages past it wait; only one message larger than it closes the link. Zero leaves Steam's value alone.")]

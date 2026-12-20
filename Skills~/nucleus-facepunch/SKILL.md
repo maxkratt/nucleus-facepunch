@@ -1,6 +1,6 @@
 ---
 name: nucleus-facepunch
-description: Covers the Nucleus Steam transport built on Facepunch.Steamworks (Steam Networking Sockets) for games on Steam. Explains FacepunchSockets and the Unity FacepunchTransport component, addressing (SteamId through Valve's relay, IpAddress dialled directly over IPv4 or IPv6, FakeIp for game servers), which Steam interface is used (SteamClient or SteamServer, whichever the game initialized), RemoteSteamId and RemoteAddress, ServerSteamId, who initializes, pumps and shuts down Steam, finding the host through a Steam lobby (SteamMatchmaking.CreateLobbyAsync, Lobby.SetGameServer, Lobby.GetGameServer, OnLobbyGameCreated, OnGameLobbyJoinRequested, +connect_lobby) and the Lobbies sample, SteamID identity, SteamTicketAuthenticator, ConnectingClientFilter, ClientAdmissionFilter and DenyClient, the Ban List and Quick Match samples, host migration (FacepunchHostMigration, FacepunchSessionHost, HostedAddress, a newfarm directory, Nucleus Pro), ConnectTimeoutMilliseconds, the SendFailed event, PerConnectionReceiveEnabled for IL2CPP servers, the minimum send rate of a SteamId server, slow leaves over SteamId, SetNetworkConditions on Steam, TryGetSteamConnectionStatus and SteamConnectionStatus, send rate and send buffer settings, and testing on App ID 480. Load it when a project uses Facepunch.Steamworks for multiplayer, when code touches any of these names, when a Steam client cannot connect, or when someone asks how to join a friend, invite through Steam or run a Steam dedicated server with Nucleus.
+description: Covers the Nucleus Steam transport built on Facepunch.Steamworks (Steam Networking Sockets) for games on Steam. Explains FacepunchSockets and the Unity FacepunchTransport component, addressing (SteamId through Valve's relay, IpAddress dialled directly over IPv4 or IPv6, FakeIp for game servers), which Steam interface is used (SteamClient or SteamServer, whichever the game initialized), RemoteSteamId and RemoteAddress, HostedSteamId, who initializes, pumps and shuts down Steam, finding the host through a Steam lobby (SteamMatchmaking.CreateLobbyAsync, Lobby.SetGameServer, Lobby.GetGameServer, OnLobbyGameCreated, OnGameLobbyJoinRequested, +connect_lobby) and the Lobbies sample, SteamID identity, SteamTicketAuthenticator, ConnectingClientFilter, ClientAdmissionFilter and DenyClient, the Ban List and Quick Match samples, host migration (FacepunchHostMigration, FacepunchSessionHost, HostedAddress, a newfarm directory, Nucleus Pro), ConnectTimeoutMilliseconds, the SendFailed event, PerConnectionReceiveEnabled for IL2CPP servers, the minimum send rate of a SteamId server, slow leaves over SteamId, SetNetworkConditions on Steam, TryGetSteamConnectionStatus and SteamConnectionStatus, send rate and send buffer settings, and testing on App ID 480. Load it when a project uses Facepunch.Steamworks for multiplayer, when code touches any of these names, when a Steam client cannot connect, or when someone asks how to join a friend, invite through Steam or run a Steam dedicated server with Nucleus.
 ---
 
 # Nucleus over Steam with Facepunch.Steamworks
@@ -22,7 +22,7 @@ Confirm any API against the source in the package (`Packages/com.maxkratt.nucleu
 | Shape | `Addressing` | Steam the game initializes | The client sets |
 |---|---|---|---|
 | Player hosts, friends join | `SteamId` (default) | `SteamClient` | `RemoteSteamId` = the host's SteamID64 |
-| Dedicated server, IP hidden behind Valve's relay | `FakeIp` | `SteamServer` on the server | `RemoteAddress` = the server's `ServerFakeAddress` |
+| Dedicated server, IP hidden behind Valve's relay | `FakeIp` | `SteamServer` on the server | `RemoteAddress` = the server's `HostedFakeAddress` |
 | Dedicated server on a public port, or two processes on one Steam account | `IpAddress` | `SteamServer` (or `SteamClient` for local tests) | `RemoteAddress` = `"ip:port"` or `"[ipv6]:port"` |
 
 - There is no Game Server toggle: the transport uses `SteamClient` when it is valid, else `SteamServer`. A process wanting both must `SteamClient.Init` first; the other order throws `VersionMismatch`.
@@ -64,14 +64,14 @@ The Lobbies sample (`LobbiesPanel`) shows the whole flow, including joining by t
 ## Behaviour worth knowing
 
 - **IL2CPP servers:** turn on Per-Connection Receive (`PerConnectionReceiveEnabled`). Facepunch's `SocketManager.Receive` allocates 232 bytes per message under IL2CPP; receiving each client through its own call avoids it. No difference on Mono.
-- **SteamId servers send at the minimum send rate**, 256 KiB/s by default, not the maximum. Large messages and bursts to clients are slow there (50 MiB took 206 s). Raise Minimum Send Rate (`MinimumSendRateKilobytesPerSecond`) within the host's upload across all clients.
+- **SteamId servers send at the minimum send rate**, 256 KB/s by default, not the maximum. Large messages and bursts to clients are slow there (50 MiB took 206 s). Raise Minimum Send Rate (`MinimumSendRateKilobytesPerSecond`) within the host's upload across all clients.
 - **A leave over SteamId reaches the server 3 to 8 seconds late**, against milliseconds over `IpAddress`. Send a game message before leaving if the server must react at once.
 - Every send setting and timeout is process wide (Facepunch has no per-connection options), applied at each start.
 - Each message carries its channel in a one byte header, so `DatagramOverheadBytes` is 1.
 - Kick reasons arrive: a kick closes with Steam's linger. Close reasons are logged once per drop.
 - A reliable send Steam refuses (send buffer full) closes the link and is logged naming the send buffer. Raise `SendBufferBytes` for large bursts.
 - `SetNetworkConditions` simulates latency and loss only; jitter, reordering and duplication are logged as ignored. It is process wide, and the host's own client is unaffected.
-- A FakeIp grant can come seconds after a game server's logon; `ServerFakeAddress` is null until then and again once the server stops, and a slow grant logs a warning, then applies.
+- A FakeIp grant can come seconds after a game server's logon; `HostedFakeAddress` is null until then and again once the server stops, and a slow grant logs a warning, then applies.
 - Call Facepunch only while `SteamClient.IsValid` (or `SteamServer.IsValid`): some calls, `NetAddress.ToString()` among them, crash the process after `Shutdown`.
 
 Every field, default and launch argument: [references/settings.md](references/settings.md).

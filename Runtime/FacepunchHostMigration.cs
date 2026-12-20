@@ -78,7 +78,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
             // Unsubscribed first, so a second failure while waiting never subscribes twice.
             _facepunchSockets.ServerFakeIpSettled -= OnServerFakeIpSettled;
 
-            if (_facepunchSockets.ServerFakeAddress is null && !_facepunchSockets.IsServerFakeIpRefused)
+            if (_facepunchSockets.HostedFakeAddress is null && !_facepunchSockets.IsServerFakeIpRefused)
                 _facepunchSockets.ServerFakeIpSettled += OnServerFakeIpSettled;
             else
                 RetryOpenSession();
@@ -113,7 +113,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
             if (Migration is null || Migration.State is NewfarmHostMigrationState.Hosting or NewfarmHostMigrationState.Promoting)
                 return;
 
-            if (_facepunchSockets.ServerFakeAddress is null)
+            if (_facepunchSockets.HostedFakeAddress is null)
             {
                 if (_facepunchSockets.IsServerFakeIpRefused)
                     Logger<FacepunchHostMigration>.LogError($"Steam refused the server on [{name}] a fake IP address, so its session could not be opened.");

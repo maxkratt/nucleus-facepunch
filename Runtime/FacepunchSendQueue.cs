@@ -15,7 +15,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
     /// One socket's outbound messages: unreliable ones go to Steam at once, and reliable ones wait here until their link has room.
     /// </summary>
     /// <remarks>
-    /// Steam refuses a message past 512 KiB, or one that would overfill a connection's send buffer, and a refused reliable message would
+    /// Steam refuses a message past 512 KB, or one that would overfill a connection's send buffer, and a refused reliable message would
     /// leave the peers disagreeing. So a longer reliable packet is split into pieces, and reliable messages are held as pooled copies and
     /// handed over at <see cref="Flush"/>, as far as each link's buffer has room.
     /// </remarks>

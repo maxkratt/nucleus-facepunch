@@ -84,9 +84,9 @@ Collapsed by default, with a summary of its values. Everything but Per-Connectio
 | Per-Connection Receive | off | Receives each client through its own native call instead of one poll group call. `SocketManager.Receive` allocates 232 bytes per received message in IL2CPP builds; this avoids it, at one extra native call per client per frame. **Recommended for IL2CPP servers.** It makes no difference to garbage on Mono. |
 | Connecting Timeout | 10 s | How long a link may spend connecting before Steam gives up. Zero leaves Steam's value alone. |
 | Idle Timeout | 15 s | How long a peer waits without hearing from the other side before the link drops. Steam keeps links alive on its own thread, so a game hitch does not trip it. Zero leaves Steam's value alone. |
-| Minimum Send Rate | 256 KiB/s | The rate Steam never sends slower than on one connection. See [Send rate over Steam ID](#send-rate-over-steam-id). Zero leaves Steam's value alone. |
-| Maximum Send Rate | 4 MiB/s | The rate Steam never sends faster than on one connection. Zero leaves Steam's value alone (256 KiB/s). |
-| Send Buffer Size | 2 MiB | How much Steam may hold queued per connection. Reliable messages past it wait in the transport. Reliable messages go out in pieces of up to 512 KiB, so keep it at 512 KiB or more. Zero leaves Steam's value alone (512 KiB). |
+| Minimum Send Rate | 256 KB/s | The rate Steam never sends slower than on one connection. See [Send rate over Steam ID](#send-rate-over-steam-id). Zero leaves Steam's value alone. |
+| Maximum Send Rate | 4 MiB/s | The rate Steam never sends faster than on one connection. Zero leaves Steam's value alone (256 KB/s). |
+| Send Buffer Size | 2 MiB | How much Steam may hold queued per connection. Reliable messages past it wait in the transport. Reliable messages go out in pieces of up to 512 KB, so keep it at 512 KB or more. Zero leaves Steam's value alone (512 KB). |
 
 ### From code
 
@@ -95,8 +95,8 @@ These live on `FacepunchSockets`, which `FacepunchTransport.FacepunchSockets` an
 - `ConnectingClientFilter`, a `bool (ulong steamId)` called on the network loop thread before the engine sees a client. Return `false` to refuse it; the client only learns its link was closed.
 - `ConnectTimeoutMilliseconds`, the longest a client waits for its connect to complete before giving up. Zero (`UnsetConnectTimeoutMilliseconds`, the default) leaves it to the Connecting Timeout. Both bound the same connect and the shorter applies, but this one is held by the transport, while the Connecting Timeout is written into Steam's process-wide timeout and reaches every connection.
 - `SendFailed`, raised with `(NetworkRole, Connection, Channel, Result)` each time Steam refuses a message and the matching refused count goes up. A refused unreliable message is dropped; a refused reliable one closes its link once the handlers return. `Result.LimitExceeded` means the send buffer is full.
-- `ServerSteamId`, the SteamID of the server this peer runs, which clients set as their `RemoteSteamId`; `UnsetSteamId` (0) while it is not listening.
-- `ServerFakeAddress`, the address Steam grants a Fake IP server once it is ready. A game server's grant can come after its logon, seconds after the start; a slow grant is logged as a warning and applied when it arrives. It reads `null` again once the server stops; Steam grants one address per process, so a restarted server gets the same one back.
+- `HostedSteamId`, the SteamID of the server this peer runs, which clients set as their `RemoteSteamId`; `UnsetSteamId` (0) while it is not listening.
+- `HostedFakeAddress`, the address Steam grants a Fake IP server once it is ready. A game server's grant can come after its logon, seconds after the start; a slow grant is logged as a warning and applied when it arrives. It reads `null` again once the server stops; Steam grants one address per process, so a restarted server gets the same one back.
 - `TryGetSteamConnectionStatus(connection, out SteamConnectionStatus)`, Steam's ping, connection quality and pending bytes for one link, as read-only properties. On a server, pass a remote client's Connection; on a client, either its own Connection or its server Connection. Facepunch allocates 96 to 192 bytes on each read, so poll it a few times a second, not every frame.
 - `SetNetworkConditions` simulates latency and loss through Steam's own settings, mid-session too. They are process wide, so the transport clears them from Steam when it shuts down, and the host's own client is never delayed: judge lag from a separate client.
 - `FailedReliableSendCount`, `FailedUnreliableSendCount`, `LargestReliablePacketBytes`, `LargestUnreliablePacketBytes` and `ServerReceiveMicroseconds`, for diagnostics.
@@ -134,7 +134,7 @@ A server knows every client, and a client knows itself. To let clients look up e
 
 #### Send rate over Steam ID
 
-A server listening by Steam ID sends each client at the **minimum** send rate, not the maximum: at the default 256 KiB/s a burst of 3,000 messages of 1 KiB took 12.4 s and a 50 MiB message 206 s, against 0.5 s for the burst over IP Address. Clients, and servers on IP Address, send at the maximum. Raise Minimum Send Rate to deliver large messages faster, keeping it within the host's upload across all its clients, since every client gets the rate at once.
+A server listening by Steam ID sends each client at the **minimum** send rate, not the maximum: at the default 256 KB/s a burst of 3,000 messages of 1 KB took 12.4 s and a 50 MiB message 206 s, against 0.5 s for the burst over IP Address. Clients, and servers on IP Address, send at the maximum. Raise Minimum Send Rate to deliver large messages faster, keeping it within the host's upload across all its clients, since every client gets the rate at once.
 
 #### Leaving over Steam ID
 

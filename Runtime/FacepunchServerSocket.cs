@@ -468,9 +468,9 @@ namespace Nucleus.Integrations.Unity.Facepunch
         private void ApplyFakeIp(NetAddress netAddress)
         {
             _fakeIpDeadlineTimestamp = UnsetTimestamp;
-            _facepunchSockets.ServerFakeAddress = netAddress.ToString();
+            _facepunchSockets.HostedFakeAddress = netAddress.ToString();
 
-            Logger<FacepunchServerSocket>.LogInformation($"Steam granted this server the fake address [{_facepunchSockets.ServerFakeAddress}].");
+            Logger<FacepunchServerSocket>.LogInformation($"Steam granted this server the fake address [{_facepunchSockets.HostedFakeAddress}].");
             _facepunchSockets.RaiseServerFakeIpSettled();
         }
 
@@ -785,7 +785,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
             SteamNetworkingSockets.OnFakeIPResult -= OnFakeIpResult;
             _fakeIpDeadlineTimestamp = UnsetTimestamp;
             _fakeIpResults.Clear();
-            _facepunchSockets.ServerFakeAddress = null;
+            _facepunchSockets.HostedFakeAddress = null;
             _facepunchSockets.RaiseServerFakeIpSettled();
 
             if (_socketManager is not null)

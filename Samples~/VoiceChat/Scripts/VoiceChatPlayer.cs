@@ -65,7 +65,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat
         /// Where <see cref="SteamUser.ReadVoiceData"/> writes compressed voice for a call to send.
         /// </summary>
         /// <remarks>
-        /// Growable, since Facepunch reads up to 128 KiB from Steam at once, and read through <see cref="MemoryStream.GetBuffer"/>, so a
+        /// Growable, since Facepunch reads up to 128 KB from Steam at once, and read through <see cref="MemoryStream.GetBuffer"/>, so a
         /// chunk allocates nothing once it has grown to the largest chunk Steam returns.
         /// </remarks>
         private readonly MemoryStream _recordedVoiceStream = new(RecordedVoiceStreamCapacity);
@@ -119,7 +119,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.VoiceChat
         private bool _isLit;
 
         /// <summary>
-        /// The starting capacity of <see cref="_recordedVoiceStream"/>; Steam recommends reading up to 8 KiB at once.
+        /// The starting capacity of <see cref="_recordedVoiceStream"/>; Steam recommends reading up to 8 KB at once.
         /// </summary>
         private const int RecordedVoiceStreamCapacity = 8 * 1024;
         /// <summary>

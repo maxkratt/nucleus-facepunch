@@ -198,12 +198,22 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// The fake address and port Steam granted this server in <see cref="FacepunchAddressing.FakeIp"/>, or <see langword="null"/> until Steam grants one.
         /// </summary>
         /// <remarks>Cleared when the server stops. Steam grants one address per process, so a restarted server is given the same one again.</remarks>
-        public string ServerFakeAddress { get; internal set; }
+        public string HostedFakeAddress { get; internal set; }
+        /// <summary>
+        /// The former name of <see cref="HostedFakeAddress"/>.
+        /// </summary>
+        [Obsolete("ServerFakeAddress was renamed to HostedFakeAddress; use HostedFakeAddress instead.")]
+        public string ServerFakeAddress => HostedFakeAddress;
         /// <summary>
         /// The SteamID64 of the server this peer is running, which a client in <see cref="FacepunchAddressing.SteamId"/> sets as its <see cref="RemoteSteamId"/>.
         /// </summary>
         /// <remarks><see cref="UnsetSteamId"/> while this peer's server is not listening, or Steam is down.</remarks>
-        public ulong ServerSteamId => ServerSocket is { IsListening: true } && !IsSteamShutDown() ? GetOwnSteamId() : UnsetSteamId;
+        public ulong HostedSteamId => ServerSocket is { IsListening: true } && !IsSteamShutDown() ? GetOwnSteamId() : UnsetSteamId;
+        /// <summary>
+        /// The former name of <see cref="HostedSteamId"/>.
+        /// </summary>
+        [Obsolete("ServerSteamId was renamed to HostedSteamId; use HostedSteamId instead.")]
+        public ulong ServerSteamId => HostedSteamId;
         /// <summary>
         /// The value of <see cref="RemoteSteamId"/> that means this peer's own server.
         /// </summary>

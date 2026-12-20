@@ -310,7 +310,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies
                 foreach (LobbyMember lobbyMember in _lobbyMembers)
                 {
                     _avatarsBySteamId.TryGetValue(lobbyMember.SteamId.Value, out Texture2D avatar);
-                    SampleGUI.PlayerRow(avatar, lobbyMember.Name, badge: lobbyMember.IsOwner ? "HOST" : null);
+                    SampleGUI.PlayerRow(avatar, lobbyMember.Name, badge: lobbyMember.IsLobbyOwner ? "HOST" : null);
                 }
 
                 if (isMemberListScrolling)
@@ -400,9 +400,9 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies
             _lobby = lobby;
             RefreshLobby(lobby);
 
-            Friend owner = lobby.Owner;
+            Friend lobbyOwner = lobby.Owner;
 
-            if (owner.IsMe)
+            if (lobbyOwner.IsMe)
                 return;
 
             // A game server set before this peer entered raised no notice for it, so it is read here; otherwise OnLobbyGameCreated follows.
@@ -418,7 +418,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies
             }
 
             // The host served this lobby, so a different owner means Steam handed the lobby on after the host left.
-            if (serverSteamId.Value != owner.Id.Value)
+            if (serverSteamId.Value != lobbyOwner.Id.Value)
             {
                 Leave("The host of that lobby has left.");
 
@@ -507,11 +507,11 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies
         {
             _lobbyMembers.Clear();
 
-            ulong ownerSteamId = lobby.Owner.Id.Value;
+            ulong lobbyOwnerSteamId = lobby.Owner.Id.Value;
 
             foreach (Friend member in lobby.Members)
             {
-                _lobbyMembers.Add(new(member.Id, member.Name, lobby.Id, member.Id.Value == ownerSteamId));
+                _lobbyMembers.Add(new(member.Id, member.Name, lobby.Id, member.Id.Value == lobbyOwnerSteamId));
                 RequestAvatar(member.Id);
             }
 
@@ -532,7 +532,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies
                 if (!friend.IsPlayingThisGame || friend.GameInfo?.Lobby is not Lobby friendLobby)
                     continue;
 
-                _friendsInLobbies.Add(new(friend.Id, friend.Name, friendLobby.Id, isOwner: false));
+                _friendsInLobbies.Add(new(friend.Id, friend.Name, friendLobby.Id, isLobbyOwner: false));
                 RequestAvatar(friend.Id);
             }
 
@@ -792,7 +792,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies
             /// <summary>
             /// Whether the user owns that lobby.
             /// </summary>
-            public readonly bool IsOwner;
+            public readonly bool IsLobbyOwner;
 
             /// <summary>
             /// Creates the entry.
@@ -800,13 +800,13 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.Lobbies
             /// <param name="steamId">The user's SteamID.</param>
             /// <param name="name">The user's Steam display name.</param>
             /// <param name="lobbySteamId">The lobby the user is in.</param>
-            /// <param name="isOwner">Whether the user owns that lobby.</param>
-            public LobbyMember(SteamId steamId, string name, SteamId lobbySteamId, bool isOwner)
+            /// <param name="isLobbyOwner">Whether the user owns that lobby.</param>
+            public LobbyMember(SteamId steamId, string name, SteamId lobbySteamId, bool isLobbyOwner)
             {
                 SteamId = steamId;
                 Name = name;
                 LobbySteamId = lobbySteamId;
-                IsOwner = isOwner;
+                IsLobbyOwner = isLobbyOwner;
             }
         }
     }

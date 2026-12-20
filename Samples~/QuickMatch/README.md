@@ -32,5 +32,5 @@ Distance widening cannot be tested on one machine.
 - `QuickMatchPanel.FindMatch`: each distance is searched with `LobbyQuery.RequestAsync` and each result joined with `Lobby.Join`, then a lobby is created if none had room. A counter tells a step that was awaiting Steam when the user pressed **Cancel**.
 - `QuickMatchPanel.ReadLobby`: the owner, read on every update, starts a full lobby.
 - `QuickMatchPanel.ApplyMergeResults`: the rule that lets exactly one of two waiting players move.
-- `QuickMatchGame.TryStartClientFromLobby`: reading the game server for a member that loaded after the host named it.
+- `QuickMatchGame.StartClientFromLobby`: reading the game server for a member that loaded after the host named it.
 - `QuickMatchGame.OnClientAdmission`: the lobby member check.

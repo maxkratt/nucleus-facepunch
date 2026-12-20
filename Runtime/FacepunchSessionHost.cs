@@ -239,10 +239,10 @@ namespace Nucleus.Integrations.Unity.Facepunch
                 if (await _facepunchSockets.ConnectAsync(NetworkRole.Server) is not ConnectionStateChangeResult.Success)
                     return SessionHostResult.LocalFailure;
 
-                if (_facepunchSockets.ServerFakeAddress is null && !_facepunchSockets.IsServerFakeIpRefused)
+                if (_facepunchSockets.HostedFakeAddress is null && !_facepunchSockets.IsServerFakeIpRefused)
                     await WaitAsync(_fakeIpTaskCompletionSource.Task, timeoutMilliseconds);
 
-                hostedCredential = _facepunchSockets.ServerFakeAddress ?? string.Empty;
+                hostedCredential = _facepunchSockets.HostedFakeAddress ?? string.Empty;
             }
             finally
             {
@@ -344,7 +344,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
 
                     return false;
                 case FacepunchAddressing.FakeIp:
-                    hostedCredential = _facepunchSockets.ServerFakeAddress ?? string.Empty;
+                    hostedCredential = _facepunchSockets.HostedFakeAddress ?? string.Empty;
 
                     return hostedCredential.Length > 0;
             }

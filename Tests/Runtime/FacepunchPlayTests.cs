@@ -59,7 +59,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// </summary>
         private const uint PacketLimitBytes = 1024 * 1024;
         /// <summary>
-        /// The length of the payload sent under the limit: past one 512 KiB piece, so it arrives split, and under 1 MiB.
+        /// The length of the payload sent under the limit: past one 512 KB piece, so it arrives split, and under 1 MiB.
         /// </summary>
         private const int UnderLimitPayloadCharacters = 600 * 1024;
         /// <summary>
@@ -131,9 +131,9 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// </summary>
         private const int LateJoinSystemCount = 50;
         /// <summary>
-        /// The width of each late join system's label, in kibibytes.
+        /// The width of each late join system's label, in kilobytes.
         /// </summary>
-        private const int LabelKibibytes = 64;
+        private const int LabelKilobytes = 64;
         /// <summary>
         /// How many times the world state's own size the server may send for a late join.
         /// </summary>
@@ -276,7 +276,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator Host_OwnClient_JoinsInProcess()
+        public IEnumerator Host_LocalClient_JoinsInProcess()
         {
             UnityCoreManager hostCoreManager = NewPeer("SteamHost", out UnityTransportManager hostTransportManager, out FacepunchTransport _);
 
@@ -286,7 +286,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             Assert.IsTrue(IsClientAuthenticated(hostCoreManager), "The host's own client never authenticated.");
 
             FacepunchSockets facepunchSockets = (FacepunchSockets)hostTransportManager.Transports[0];
-            Assert.IsTrue(TryGetOwnClientConnection(hostCoreManager, facepunchSockets, out Connection _), "The server does not report the host's client as its own.");
+            Assert.IsTrue(TryGetLocalClientConnection(hostCoreManager, facepunchSockets, out Connection _), "The server does not report the host's client as its own.");
         }
 
         /// <summary>
@@ -296,7 +296,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator Host_KicksOwnClientWithAReason_ClientReceivesTheReasonAndRejoins()
+        public IEnumerator Host_KicksLocalClientWithAReason_ClientReceivesTheReasonAndRejoins()
         {
             UnityCoreManager hostCoreManager = NewPeer("SteamHost", out UnityTransportManager hostTransportManager, out FacepunchTransport _);
 
@@ -304,14 +304,14 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             yield return WaitUntil(() => IsClientAuthenticated(hostCoreManager));
 
             FacepunchSockets facepunchSockets = (FacepunchSockets)hostTransportManager.Transports[0];
-            Assert.IsTrue(TryGetOwnClientConnection(hostCoreManager, facepunchSockets, out Connection ownClientConnection), "The server holds no own client to kick.");
+            Assert.IsTrue(TryGetLocalClientConnection(hostCoreManager, facepunchSockets, out Connection localClientConnection), "The server holds no own client to kick.");
 
             MessageManager hostMessageManager = hostCoreManager.CoreManager.MessageManager;
             hostMessageManager.RegisterMessageHandler<SteamPlayTestKickNotice>(OnKickNoticeReceived);
 
             try
             {
-                ownClientConnection.Kick(new SteamPlayTestKickNotice { Reason = KickReason });
+                localClientConnection.Kick(new SteamPlayTestKickNotice { Reason = KickReason });
 
                 yield return WaitUntil(() => !IsClientConnected(hostCoreManager));
             }
@@ -323,13 +323,13 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             Assert.IsFalse(IsClientConnected(hostCoreManager), "The kicked own client's link never dropped.");
             Assert.AreEqual(KickReason, _receivedKickReason, "The kick's reason did not reach the host's own client before its link dropped.");
             Assert.IsTrue(hostCoreManager.CoreManager.TransportManager.IsServerStarted, "The server stopped when it kicked its own client.");
-            Assert.IsFalse(TryGetOwnClientConnection(hostCoreManager, facepunchSockets, out Connection _), "The server still holds the own client it kicked.");
+            Assert.IsFalse(TryGetLocalClientConnection(hostCoreManager, facepunchSockets, out Connection _), "The server still holds the own client it kicked.");
 
             yield return WaitForTask(hostTransportManager.StartClientAsync());
             yield return WaitUntil(() => IsClientAuthenticated(hostCoreManager));
 
             Assert.IsTrue(IsClientAuthenticated(hostCoreManager), "The host's own client never authenticated again after rejoining.");
-            Assert.IsTrue(TryGetOwnClientConnection(hostCoreManager, facepunchSockets, out Connection _), "The server does not report the rejoined client as its own.");
+            Assert.IsTrue(TryGetLocalClientConnection(hostCoreManager, facepunchSockets, out Connection _), "The server does not report the rejoined client as its own.");
         }
 
         /// <summary>
@@ -669,19 +669,19 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// Reliable and unreliable messages sent both ways between a client and its server each arrive on the channel they were sent on, and
         /// the reliable ones arrive in the order they were sent.
         /// </summary>
-        /// <param name="isHostOwnClient">True to run the client as the host's own client, false for a remote client.</param>
+        /// <param name="isHostLocalClient">True to run the client as the host's own client, false for a remote client.</param>
         /// <param name="isPerConnectionReceiveEnabled">Whether the server receives each client through its own call.</param>
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator Channels_SentBothWays_EachArrivesOnItsChannelAndReliableInOrder([Values(false, true)] bool isHostOwnClient, [Values(false, true)] bool isPerConnectionReceiveEnabled)
+        public IEnumerator Channels_SentBothWays_EachArrivesOnItsChannelAndReliableInOrder([Values(false, true)] bool isHostLocalClient, [Values(false, true)] bool isPerConnectionReceiveEnabled)
         {
             UnityCoreManager serverCoreManager;
             UnityCoreManager clientCoreManager;
             Connection clientToServerConnection;
             Connection serverToClientConnection;
 
-            if (isHostOwnClient)
+            if (isHostLocalClient)
             {
                 serverCoreManager = NewPeer("SteamHost", out UnityTransportManager hostTransportManager, out FacepunchTransport _);
                 clientCoreManager = serverCoreManager;
@@ -696,7 +696,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
 
                 Assert.IsTrue(IsClientAuthenticated(serverCoreManager), "The host's own client never authenticated.");
                 Assert.IsTrue(serverCoreManager.CoreManager.TransportManager.TryGetServerConnection(out clientToServerConnection), "The host's client holds no server connection.");
-                Assert.IsTrue(TryGetOwnClientConnection(serverCoreManager, hostFacepunchSockets, out serverToClientConnection), "The server does not report the host's client as its own.");
+                Assert.IsTrue(TryGetLocalClientConnection(serverCoreManager, hostFacepunchSockets, out serverToClientConnection), "The server does not report the host's client as its own.");
             }
             else
             {
@@ -711,7 +711,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             serverMessageManager.RegisterMessageHandler<SteamPlayTestSequencedMessage>(OnSequencedMessageReceived);
 
             // A host's own client shares the server's message manager, so the one handler serves both directions.
-            if (!isHostOwnClient)
+            if (!isHostLocalClient)
                 clientMessageManager.RegisterMessageHandler<SteamPlayTestSequencedMessage>(OnSequencedMessageReceived);
 
             try
@@ -730,7 +730,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             {
                 serverMessageManager.UnregisterMessageHandler<SteamPlayTestSequencedMessage>(OnSequencedMessageReceived);
 
-                if (!isHostOwnClient)
+                if (!isHostLocalClient)
                     clientMessageManager.UnregisterMessageHandler<SteamPlayTestSequencedMessage>(OnSequencedMessageReceived);
             }
 
@@ -803,7 +803,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator RemoteClient_ByIpAddress_HasAConnectionStatusOnBothSides_AndTheHostsOwnClientHasNone()
+        public IEnumerator RemoteClient_ByIpAddress_HasAConnectionStatusOnBothSides_AndTheHostsLocalClientHasNone()
         {
             ushort port = ProbeFreeUdpPort();
             UnityCoreManager hostCoreManager = NewPeer("SteamHost", out UnityTransportManager hostTransportManager, out FacepunchTransport _);
@@ -816,7 +816,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
 
             yield return WaitForTask(hostTransportManager.StartHostAsync());
             yield return WaitUntil(() => IsClientAuthenticated(hostCoreManager));
-            Assert.IsTrue(TryGetOwnClientConnection(hostCoreManager, hostFacepunchSockets, out Connection ownClientConnection), "The host's own client never joined.");
+            Assert.IsTrue(TryGetLocalClientConnection(hostCoreManager, hostFacepunchSockets, out Connection localClientConnection), "The host's own client never joined.");
 
             UnityCoreManager clientCoreManager = NewPeer("SteamClient", out UnityTransportManager clientTransportManager, out FacepunchTransport clientFacepunchTransport);
             clientFacepunchTransport.RemoteAddress = $"127.0.0.1:{port}";
@@ -846,7 +846,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             Assert.IsTrue(hostFacepunchSockets.TryGetSteamConnectionStatus(remoteClientConnection, out SteamConnectionStatus _), "The host read no link status for its remote client.");
             Assert.IsTrue(clientFacepunchSockets.TryGetSteamConnectionStatus(clientConnection, out SteamConnectionStatus _), "The client read no link status through its own Connection.");
             Assert.IsTrue(clientFacepunchSockets.TryGetSteamConnectionStatus(serverConnection, out SteamConnectionStatus _), "The client read no link status through its server Connection.");
-            Assert.IsFalse(hostFacepunchSockets.TryGetSteamConnectionStatus(ownClientConnection, out SteamConnectionStatus _), "The host's own client, paired in process, read a Steam link status.");
+            Assert.IsFalse(hostFacepunchSockets.TryGetSteamConnectionStatus(localClientConnection, out SteamConnectionStatus _), "The host's own client, paired in process, read a Steam link status.");
         }
 
         /// <summary>
@@ -1159,7 +1159,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         }
 
         /// <summary>
-        /// A late join over a world of 64 KiB values, at the component's default send rates, arrives whole having been sent little more
+        /// A late join over a world of 64 KB values, at the component's default send rates, arrives whole having been sent little more
         /// than the state.
         /// </summary>
         /// <returns>The coroutine driving the case.</returns>
@@ -1171,7 +1171,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         }
 
         /// <summary>
-        /// The same join at Steam's own send rate of 256 KiB a second, paced under it, arrives whole having been sent little more than the
+        /// The same join at Steam's own send rate of 256 KB a second, paced under it, arrives whole having been sent little more than the
         /// state, though each value takes several ticks to arrive.
         /// </summary>
         /// <returns>The coroutine driving the case.</returns>
@@ -1328,8 +1328,8 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
 
                 uint[] systemIds = new uint[LateJoinSystemCount];
                 string[] labels = new string[LateJoinSystemCount];
-                System.Random random = new(LabelKibibytes);
-                char[] characters = new char[LabelKibibytes * 1024];
+                System.Random random = new(LabelKilobytes);
+                char[] characters = new char[LabelKilobytes * 1024];
 
                 for (int systemIndex = 0; systemIndex < LateJoinSystemCount; systemIndex++)
                 {
@@ -1353,10 +1353,10 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
                 yield return WaitUntil(() => CountLabelsHeld(client, systemIds, labels) == LateJoinSystemCount, LateJoinSeconds);
 
                 int heldCount = CountLabelsHeld(client, systemIds, labels);
-                long stateBytes = (long)LateJoinSystemCount * LabelKibibytes * 1024;
+                long stateBytes = (long)LateJoinSystemCount * LabelKilobytes * 1024;
                 long sentBytes = server.TransportManager.TotalBytesSent - sentBytesBeforeJoin;
                 double sentToStateRatio = (double)sentBytes / stateBytes;
-                string joinSummary = $"[{LateJoinSystemCount}] x [{LabelKibibytes}] KiB at [{maximumObjectKilobytesPerTick}] kB a tick, Steam's own rate [{isSteamsOwnSendRate}]: held [{heldCount}] after [{Time.realtimeSinceStartup - joinStartedSeconds:F1}] s, state [{stateBytes}] bytes, sent [{sentBytes}] ({sentToStateRatio:F2}x), received [{client.TransportManager.TotalBytesReceived}].";
+                string joinSummary = $"[{LateJoinSystemCount}] x [{LabelKilobytes}] KB at [{maximumObjectKilobytesPerTick}] KB a tick, Steam's own rate [{isSteamsOwnSendRate}]: held [{heldCount}] after [{Time.realtimeSinceStartup - joinStartedSeconds:F1}] s, state [{stateBytes}] bytes, sent [{sentBytes}] ({sentToStateRatio:F2}x), received [{client.TransportManager.TotalBytesReceived}].";
 
                 Debug.Log($"[{nameof(FacepunchPlayTests)}] late join {joinSummary}");
 
@@ -1561,21 +1561,21 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// </summary>
         /// <param name="serverCoreManager">The server peer.</param>
         /// <param name="facepunchSockets">The server's transport.</param>
-        /// <param name="ownClientConnection">The connection, when found.</param>
+        /// <param name="localClientConnection">The connection, when found.</param>
         /// <returns><see langword="true"/> when the server holds its own client.</returns>
-        private static bool TryGetOwnClientConnection(UnityCoreManager serverCoreManager, FacepunchSockets facepunchSockets, out Connection ownClientConnection)
+        private static bool TryGetLocalClientConnection(UnityCoreManager serverCoreManager, FacepunchSockets facepunchSockets, out Connection localClientConnection)
         {
             foreach (Connection connection in serverCoreManager.CoreManager.TransportManager.ActiveConnections)
             {
                 if (!facepunchSockets.IsLocalClientConnection(connection))
                     continue;
 
-                ownClientConnection = connection;
+                localClientConnection = connection;
 
                 return true;
             }
 
-            ownClientConnection = null;
+            localClientConnection = null;
 
             return false;
         }

@@ -447,9 +447,9 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// Queues one of Steam's verdicts.
         /// </summary>
         /// <param name="steamId">The account the ticket belongs to.</param>
-        /// <param name="ownerSteamId">The account that owns the game.</param>
+        /// <param name="licenseOwnerSteamId">The account that owns the game.</param>
         /// <param name="authResponse">Steam's verdict.</param>
-        private void OnTicketResponse(SteamId steamId, SteamId ownerSteamId, AuthResponse authResponse) => _ticketResponses.Enqueue(new(steamId.Value, authResponse));
+        private void OnTicketResponse(SteamId steamId, SteamId licenseOwnerSteamId, AuthResponse authResponse) => _ticketResponses.Enqueue(new(steamId.Value, authResponse));
 
         /// <summary>
         /// One of Steam's verdicts on a ticket.

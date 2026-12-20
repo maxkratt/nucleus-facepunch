@@ -356,10 +356,10 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch
                 return;
             }
 
-            bool isOwner = lobby.Owner.IsMe;
+            bool isLobbyOwner = lobby.Owner.IsMe;
             _lobbyMemberCount = lobby.MemberCount;
 
-            if (isOwner && _lobbyMemberCount >= _targetPlayerCount)
+            if (isLobbyOwner && _lobbyMemberCount >= _targetPlayerCount)
             {
                 StopMergeTimer();
                 lobby.SetJoinable(false);
@@ -371,7 +371,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch
                 return;
             }
 
-            if (!isOwner || _lobbyMemberCount > 1)
+            if (!isLobbyOwner || _lobbyMemberCount > 1)
                 StopMergeTimer();
             else if (_mergeTimerCancellationTokenSource is null)
                 StartMergeTimer();

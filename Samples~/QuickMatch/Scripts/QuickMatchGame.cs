@@ -140,7 +140,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch
             if (_isHost)
                 StartHost(lobby);
             else
-                TryStartClientFromLobby(lobby);
+                StartClientFromLobby(lobby);
         }
 
         /// <summary>
@@ -183,7 +183,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.QuickMatch
         /// </summary>
         /// <param name="lobby">The lobby this match came from.</param>
         /// <remarks>A member that loads after the host named the server has already missed <see cref="OnLobbyGameCreated"/>, so this reads it.</remarks>
-        private void TryStartClientFromLobby(Lobby lobby)
+        private void StartClientFromLobby(Lobby lobby)
         {
             if (lobby.Owner.Id.Value != _hostSteamId)
             {

@@ -340,9 +340,9 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.LobbyBrowser
 
             _lobby = lobby;
 
-            Friend owner = lobby.Owner;
+            Friend lobbyOwner = lobby.Owner;
 
-            if (owner.IsMe)
+            if (lobbyOwner.IsMe)
                 return;
 
             // A game server set before this peer entered raised no notice for it, so it is read here; otherwise OnLobbyGameCreated follows.
@@ -358,7 +358,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Samples.LobbyBrowser
             }
 
             // The host served this lobby, so a different owner means Steam handed the lobby on after the host left.
-            if (serverSteamId.Value != owner.Id.Value)
+            if (serverSteamId.Value != lobbyOwner.Id.Value)
             {
                 Leave("The host of that lobby has left.");
 
