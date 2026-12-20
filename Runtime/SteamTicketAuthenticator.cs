@@ -15,11 +15,11 @@ namespace Nucleus.Integrations.Unity.Facepunch
 {
     /// <summary>
     /// An <see cref="Nucleus.Managers.Server.IClientAuthenticator"/> that admits a client only once Steam has confirmed its auth session ticket
-    /// belongs to the SteamID its <see cref="FacepunchSockets"/> link was authenticated as, and that it owns the game.
+    /// belongs to the SteamID its <see cref="FacepunchSockets"/> connection was authenticated as, and that it owns the game.
     /// </summary>
     /// <remarks>
-    /// Both sides run it. The client asks Steam for a ticket as soon as its link is up and sends it once Steam reports it ready; the
-    /// server begins an auth session bound to the link's SteamID and approves the client once Steam answers. The host's own client,
+    /// Both sides run it. The client asks Steam for a ticket as soon as it connects and sends it once Steam reports it ready; the
+    /// server begins an auth session bound to the connection's SteamID and approves the client once Steam answers. The host's own client,
     /// paired in process, is approved at once. Sessions open on the same interface Facepunch's networking uses: the user's when it is
     /// up, otherwise the game server's.
     /// </remarks>
@@ -29,7 +29,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// Decides whether a connecting client may continue to the ticket check.
         /// </summary>
         /// <param name="connection">The client, which may be refused with a reason through <c>ServerManager.DenyClient(connection, notice)</c>.</param>
-        /// <param name="steamId">The SteamID its link was authenticated as. This is the player, not the game's owner under Family Sharing.</param>
+        /// <param name="steamId">The SteamID its connection was authenticated as. This is the player, not the game's owner under Family Sharing.</param>
         /// <returns><see langword="true"/> to continue, or <see langword="false"/> to refuse the client.</returns>
         public delegate bool ClientAdmissionFilterHandler(Connection connection, ulong steamId);
         /// <summary>
@@ -43,7 +43,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// </summary>
         private CoreManager _coreManager;
         /// <summary>
-        /// The transport whose links this authenticator vouches for.
+        /// The transport whose connections this authenticator vouches for.
         /// </summary>
         private FacepunchSockets _facepunchSockets;
         /// <summary>
@@ -56,7 +56,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// </summary>
         private uint _ownTicketRequestNumber;
         /// <summary>
-        /// Connecting clients whose ticket has not arrived yet, with the SteamID their link was authenticated as.
+        /// Connecting clients whose ticket has not arrived yet, with the SteamID their connection was authenticated as.
         /// </summary>
         private readonly Dictionary<Connection, ulong> _awaitingTicketSteamIdsByConnection = new();
         /// <summary>
@@ -86,10 +86,10 @@ namespace Nucleus.Integrations.Unity.Facepunch
         private const double OwnTicketTimeoutSeconds = 10d;
 
         /// <summary>
-        /// Registers this as the server's authenticator, and starts sending this peer's own ticket whenever its client links up.
+        /// Registers this as the server's authenticator, and starts sending this peer's own ticket whenever its client connects.
         /// </summary>
         /// <param name="coreManager">The engine to register with.</param>
-        /// <param name="facepunchSockets">The transport whose links are vouched for.</param>
+        /// <param name="facepunchSockets">The transport whose connections are vouched for.</param>
         public void Initialize(CoreManager coreManager, FacepunchSockets facepunchSockets)
         {
             _coreManager = coreManager;
@@ -189,7 +189,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         }
 
         /// <summary>
-        /// Checks a connecting client's ticket against the SteamID its link was authenticated as, then returns its pooled array.
+        /// Checks a connecting client's ticket against the SteamID its connection was authenticated as, then returns its pooled array.
         /// </summary>
         /// <param name="messageContext">The context the ticket arrived in.</param>
         /// <param name="steamAuthTicketMessage">The ticket.</param>
@@ -208,10 +208,10 @@ namespace Nucleus.Integrations.Unity.Facepunch
         }
 
         /// <summary>
-        /// Begins an auth session for a connecting client's ticket, bound to the SteamID its link was authenticated as.
+        /// Begins an auth session for a connecting client's ticket, bound to the SteamID its connection was authenticated as.
         /// </summary>
         /// <param name="connection">The client.</param>
-        /// <param name="steamId">The SteamID its link was authenticated as.</param>
+        /// <param name="steamId">The SteamID its connection was authenticated as.</param>
         /// <param name="ticketSegment">The ticket it sent, valid only for this call.</param>
         /// <remarks>Facepunch reads the whole array it is given, so the ticket is copied to its exact length.</remarks>
         private void StartSession(Connection connection, ulong steamId, ArraySegment<byte> ticketSegment)
@@ -290,7 +290,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         }
 
         /// <summary>
-        /// Requests this peer's ticket when its client links up to another peer's server, and cancels it when the link drops.
+        /// Requests this peer's ticket when its client connects to another peer's server, and cancels it when that connection drops.
         /// </summary>
         /// <param name="connectionStateChange">The state change that was raised.</param>
         private void OnConnectionLocalStateChanged(ConnectionStateChange connectionStateChange)
@@ -317,7 +317,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         }
 
         /// <summary>
-        /// Asks Steam for this peer's ticket, bound to the server it is linked to; <see cref="ApplyOwnTicketResult"/> sends it once Steam reports it ready.
+        /// Asks Steam for this peer's ticket, bound to the server it is connected to; <see cref="ApplyOwnTicketResult"/> sends it once Steam reports it ready.
         /// </summary>
         /// <remarks>
         /// Facepunch keeps Steam's ticket-ready callback internal, so this waits through <see cref="SteamUser.GetAuthSessionTicketAsync"/>,

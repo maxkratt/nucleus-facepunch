@@ -115,7 +115,7 @@ Steam's own `+connect_lobby <id>` names a lobby, not a host; the Lobbies sample 
 
 ### Identity
 
-On every addressing, a client's `Connection.RemoteAddress` on the server is its SteamID64, authenticated by Steam, so the default authenticator already sets `Identity` to it. The transport refuses unauthenticated peers on IP addresses too (`SteamNetworkingUtils.AllowWithoutAuth` is set to 0). Ticket Authentication adds the ownership and ban check on top, and a ticket is bound to the link's SteamID, so a borrowed or forged one is refused.
+On every addressing, a client's `Connection.RemoteAddress` on the server is its SteamID64, authenticated by Steam, so the default authenticator already sets `Identity` to it. The transport refuses unauthenticated peers on IP addresses too (`SteamNetworkingUtils.AllowWithoutAuth` is set to 0). Ticket Authentication adds the ownership and ban check on top, and a ticket is bound to the connection's SteamID, so a borrowed or forged one is refused.
 
 With Ticket Authentication on, `FacepunchTransport.ClientAdmissionFilter`, a `bool (Connection connection, ulong steamId)`, is asked about each connecting client before it waits for its ticket, so a refused client costs no auth session. Return `false` to refuse it. To tell the client why, call `ServerManager.DenyClient(connection, notice)` with a message of your own before returning: the notice reaches the client before its link drops. The host's own client skips the filter. The Ban List and Quick Match samples use it.
 
