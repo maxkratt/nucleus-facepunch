@@ -28,7 +28,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
     /// <summary>
     /// Play mode coverage of <see cref="FacepunchSockets"/> on a running Steam: a host's own client and a host kicking it, a remote client,
     /// a kick with a reason, a client that disconnects and joins again, a client that sends past the server's packet limit, reliable and
-    /// unreliable messages sent both ways, each arriving on its own channel and the reliable ones in order, link status and simulated
+    /// unreliable messages sent both ways, each arriving on its own channel and the reliable ones in order, connection status and simulated
     /// latency, the connecting filter, launch arguments, an unreliable message overtaking a reliable burst, late joins over wide values, and
     /// host migration.
     /// </summary>
@@ -843,10 +843,10 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             clientTransportManagerCore.TryGetServerConnection(out Connection serverConnection);
 
             Assert.IsNotNull(remoteClientConnection, "The host holds no remote client.");
-            Assert.IsTrue(hostFacepunchSockets.TryGetSteamConnectionStatus(remoteClientConnection, out SteamConnectionStatus _), "The host read no link status for its remote client.");
-            Assert.IsTrue(clientFacepunchSockets.TryGetSteamConnectionStatus(clientConnection, out SteamConnectionStatus _), "The client read no link status through its own Connection.");
-            Assert.IsTrue(clientFacepunchSockets.TryGetSteamConnectionStatus(serverConnection, out SteamConnectionStatus _), "The client read no link status through its server Connection.");
-            Assert.IsFalse(hostFacepunchSockets.TryGetSteamConnectionStatus(localClientConnection, out SteamConnectionStatus _), "The host's own client, paired in process, read a Steam link status.");
+            Assert.IsTrue(hostFacepunchSockets.TryGetSteamConnectionStatus(remoteClientConnection, out SteamConnectionStatus _), "The host read no connection status for its remote client.");
+            Assert.IsTrue(clientFacepunchSockets.TryGetSteamConnectionStatus(clientConnection, out SteamConnectionStatus _), "The client read no connection status through its own Connection.");
+            Assert.IsTrue(clientFacepunchSockets.TryGetSteamConnectionStatus(serverConnection, out SteamConnectionStatus _), "The client read no connection status through its server Connection.");
+            Assert.IsFalse(hostFacepunchSockets.TryGetSteamConnectionStatus(localClientConnection, out SteamConnectionStatus _), "The host's own client, paired in process, read a Steam connection status.");
         }
 
         /// <summary>

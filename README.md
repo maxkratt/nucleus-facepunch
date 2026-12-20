@@ -45,7 +45,7 @@ A dedicated server runs on `SteamServer.Init(appId, init, false)`, `SteamServer.
 | Message flags on receive | Each message carries its channel in one header byte, so `DatagramOverheadBytes` is 1. |
 | Zero-copy send | Each send copies the payload and header into a reused buffer. No garbage either way. |
 | Simulated jitter, reordering and duplication | Only latency and loss are simulated; the others are logged as ignored. |
-| Steam's estimated send rate in the link status | Left out; every other field is there. |
+| Steam's estimated send rate in the connection status | Left out; every other field is there. |
 | Telling the friends list a player is speaking | Not available (Voice Chat sample). |
 
 ### Shutting Steam down
