@@ -5,6 +5,7 @@
 - `FacepunchSockets.SendRateMinimumKilobytesPerSecond` and `SendRateMaximumKilobytesPerSecond` are now `MinimumSendRateKilobytesPerSecond` and `MaximumSendRateKilobytesPerSecond`, `FacepunchSockets.SendBufferSizeBytes` is now `SendBufferBytes`, and `FacepunchTransport.MinimumMaximumConnections` is now `MaximumConnectionsFloor`. The old names still work and are marked obsolete. Scenes keep the component's send rates and send buffer.
 - `FacepunchSockets.TryGetLinkStatus` and `SteamLinkStatus` are now `TryGetSteamConnectionStatus` and `SteamConnectionStatus`, matching the Steamworks add-on. The old names still work, marked obsolete.
 - `FacepunchSockets.ServerFakeAddress` and `ServerSteamId` are now `HostedFakeAddress` and `HostedSteamId`, matching the Steamworks add-on. The old names still work, marked obsolete.
+- `FacepunchSockets.ConnectingClientFilter` and `ConnectingClientFilterHandler`, and `FacepunchTransport.ConnectingClientFilter`, are now `ConnectingClientValidator` and `ConnectingClientValidatorHandler`, matching the Steamworks add-on. The old names still work, marked obsolete.
 - The inspector labels the SteamID fields Remote Steam ID and Server's Steam ID, matching the Steam ID addressing.
 - Dedicated Server sample: Steam's internet list now shows the server. Steam leaves out a server whose version does not have four parts, and the sample sent Unity's own version. `SteamBootstrap` now has a Game Server Version field, `1.0.0.0` by default.
 

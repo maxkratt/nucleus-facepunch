@@ -29,8 +29,8 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
     /// Play mode coverage of <see cref="FacepunchSockets"/> on a running Steam: a host's own client and a host kicking it, a remote client,
     /// a kick with a reason, a client that disconnects and joins again, a client that sends past the server's packet limit, reliable and
     /// unreliable messages sent both ways, each arriving on its own channel and the reliable ones in order, connection status and simulated
-    /// latency, the connecting filter, launch arguments, an unreliable message overtaking a reliable burst, late joins over wide values, and
-    /// host migration.
+    /// latency, the connecting-client validator, launch arguments, an unreliable message overtaking a reliable burst, late joins over wide
+    /// values, and host migration.
     /// </summary>
     /// <remarks>
     /// Skipped unless the Steam client is running, since there is no mock of Steam. Every peer runs in this process on one account, so
@@ -181,13 +181,14 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// </summary>
         private int _sequencedChannelMismatchCount;
         /// <summary>
-        /// The SteamID the connecting filter was last asked about, or <see cref="FacepunchSockets.UnsetSteamId"/> before it is asked.
+        /// The SteamID the connecting-client validator or the admission filter was last asked about, or
+        /// <see cref="FacepunchSockets.UnsetSteamId"/> before it is asked.
         /// </summary>
-        private ulong _filteredSteamId;
+        private ulong _askedSteamId;
         /// <summary>
-        /// Whether the connecting filter lets clients in.
+        /// Whether the connecting-client validator lets clients in.
         /// </summary>
-        private bool _isFilteredClientAllowed;
+        private bool _isClientAllowed;
         /// <summary>
         /// When the reliable burst arrived, in seconds since startup, or below zero before it arrives.
         /// </summary>
@@ -251,8 +252,8 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             _receivedBulkBytes = 0;
             _receivedTickCount = 0;
             _sequencedChannelMismatchCount = 0;
-            _filteredSteamId = FacepunchSockets.UnsetSteamId;
-            _isFilteredClientAllowed = false;
+            _askedSteamId = FacepunchSockets.UnsetSteamId;
+            _isClientAllowed = false;
             _burstArrivedSeconds = -1f;
             _probeArrivedSeconds = -1f;
             _admissionServerManager = null;
@@ -890,18 +891,18 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         }
 
         /// <summary>
-        /// A client the connecting filter refuses never joins, the filter is asked with the client's own SteamID, and the same client
-        /// joins once the filter lets it in.
+        /// A client the connecting-client validator refuses never joins, the validator is asked with the client's own SteamID, and the
+        /// same client joins once the validator lets it in.
         /// </summary>
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator RemoteClient_RefusedByTheConnectingFilter_NeverJoins_AndJoinsOnceLetIn()
+        public IEnumerator RemoteClient_RefusedByTheConnectingClientValidator_NeverJoins_AndJoinsOnceLetIn()
         {
             ushort port = ProbeFreeUdpPort();
 
             UnityCoreManager serverCoreManager = NewPeer("SteamServer", out UnityTransportManager serverTransportManager, out FacepunchTransport serverFacepunchTransport);
-            serverFacepunchTransport.ConnectingClientFilter = FilterConnectingClient;
+            serverFacepunchTransport.ConnectingClientValidator = ValidateConnectingClient;
 
             yield return WaitForTask(serverTransportManager.EnsureAddedAsync());
 
@@ -923,26 +924,26 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
             try
             {
                 yield return WaitForTask(clientTransportManager.StartClientAsync());
-                yield return WaitUntil(() => _filteredSteamId is not FacepunchSockets.UnsetSteamId && IsClientDisconnected(clientCoreManager));
+                yield return WaitUntil(() => _askedSteamId is not FacepunchSockets.UnsetSteamId && IsClientDisconnected(clientCoreManager));
             }
             finally
             {
                 LogAssert.ignoreFailingMessages = false;
             }
 
-            Assert.AreEqual(SteamClient.SteamId.Value, _filteredSteamId, "The filter was not asked with the connecting client's SteamID.");
-            Assert.IsTrue(IsClientDisconnected(clientCoreManager), "A client the filter refused was never closed.");
-            Assert.IsFalse(IsClientAuthenticated(clientCoreManager), "A client the filter refused joined.");
-            Assert.AreEqual(0, serverCoreManager.CoreManager.TransportManager.ActiveConnections.Count, "The server holds a client the filter refused.");
+            Assert.AreEqual(SteamClient.SteamId.Value, _askedSteamId, "The validator was not asked with the connecting client's SteamID.");
+            Assert.IsTrue(IsClientDisconnected(clientCoreManager), "A client the validator refused was never closed.");
+            Assert.IsFalse(IsClientAuthenticated(clientCoreManager), "A client the validator refused joined.");
+            Assert.AreEqual(0, serverCoreManager.CoreManager.TransportManager.ActiveConnections.Count, "The server holds a client the validator refused.");
 
             FacepunchSockets clientFacepunchSockets = (FacepunchSockets)clientTransportManager.Transports[0];
             Assert.IsTrue(clientFacepunchSockets.IsLastConnectRefused, "A connect the server refused was not reported as refused.");
 
-            _isFilteredClientAllowed = true;
+            _isClientAllowed = true;
 
             yield return WaitForTask(clientTransportManager.StartClientAsync());
             yield return WaitUntil(() => IsClientAuthenticated(clientCoreManager));
-            Assert.IsTrue(IsClientAuthenticated(clientCoreManager), "The client never joined once the filter let it in.");
+            Assert.IsTrue(IsClientAuthenticated(clientCoreManager), "The client never joined once the validator let it in.");
             Assert.IsFalse(clientFacepunchSockets.IsLastConnectRefused, "A connect that opened was still reported as refused.");
         }
 
@@ -1030,7 +1031,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
                 steamTicketAuthenticator.Deinitialize();
             }
 
-            Assert.AreEqual(SteamClient.SteamId.Value, _filteredSteamId, "The admission filter was not asked with the connecting client's SteamID.");
+            Assert.AreEqual(SteamClient.SteamId.Value, _askedSteamId, "The admission filter was not asked with the connecting client's SteamID.");
             Assert.AreEqual(KickReason, _receivedKickReason, "The refusal's reason did not reach the client.");
             Assert.IsFalse(IsClientConnected(clientCoreManager), "The refused client's link never dropped.");
             Assert.IsFalse(IsClientAuthenticated(clientCoreManager), "The refused client was authenticated.");
@@ -1241,11 +1242,11 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// </summary>
         /// <param name="steamId">The connecting client's SteamID64.</param>
         /// <returns><see langword="true"/> to let the client in.</returns>
-        private bool FilterConnectingClient(ulong steamId)
+        private bool ValidateConnectingClient(ulong steamId)
         {
-            _filteredSteamId = steamId;
+            _askedSteamId = steamId;
 
-            return _isFilteredClientAllowed;
+            return _isClientAllowed;
         }
 
         /// <summary>
@@ -1256,7 +1257,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         /// <returns><see langword="false"/>, refusing every client.</returns>
         private bool RefuseAdmission(Connection connection, ulong steamId)
         {
-            _filteredSteamId = steamId;
+            _askedSteamId = steamId;
             _admissionServerManager.DenyClient(connection, new SteamPlayTestKickNotice { Reason = KickReason });
 
             return false;

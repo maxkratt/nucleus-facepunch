@@ -665,7 +665,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         }
 
         /// <summary>
-        /// Accepts a client asking to connect, unless the server is full or <see cref="FacepunchSockets.ConnectingClientFilter"/> refuses it.
+        /// Accepts a client asking to connect, unless the server is full or <see cref="FacepunchSockets.ConnectingClientValidator"/> refuses it.
         /// </summary>
         /// <param name="steamConnection">The Steam connection asking.</param>
         /// <param name="steamId">Who is asking, or <see cref="FacepunchSockets.UnsetSteamId"/> when it has no SteamID.</param>
@@ -680,9 +680,9 @@ namespace Nucleus.Integrations.Unity.Facepunch
                 return;
             }
 
-            FacepunchSockets.ConnectingClientFilterHandler connectingClientFilter = _facepunchSockets.ConnectingClientFilter;
+            FacepunchSockets.ConnectingClientValidatorHandler connectingClientValidator = _facepunchSockets.ConnectingClientValidator;
 
-            if (connectingClientFilter is not null && !connectingClientFilter(steamId))
+            if (connectingClientValidator is not null && !connectingClientValidator(steamId))
             {
                 steamConnection.Close(linger: false, FacepunchMessages.ApplicationCloseReason, "Refused by the server.");
 

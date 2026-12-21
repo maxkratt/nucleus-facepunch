@@ -38,6 +38,13 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// </summary>
         /// <param name="steamId">Who is asking, as Steam authenticated it, or <see cref="UnsetSteamId"/> when it has no SteamID.</param>
         /// <returns><see langword="true"/> to accept the client.</returns>
+        public delegate bool ConnectingClientValidatorHandler(ulong steamId);
+        /// <summary>
+        /// The former name of <see cref="ConnectingClientValidatorHandler"/>.
+        /// </summary>
+        /// <param name="steamId">Who is asking, as Steam authenticated it, or <see cref="UnsetSteamId"/> when it has no SteamID.</param>
+        /// <returns><see langword="true"/> to accept the client.</returns>
+        [Obsolete("ConnectingClientFilterHandler was renamed to ConnectingClientValidatorHandler; use ConnectingClientValidatorHandler instead.")]
         public delegate bool ConnectingClientFilterHandler(ulong steamId);
         /// <summary>
         /// A connected client's SteamID became known to this peer, or the client left.
@@ -160,7 +167,16 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// An optional gate every client asking to connect passes before the engine sees it, or <see langword="null"/> to accept anyone while the server has room.
         /// </summary>
         /// <remarks>Called on the network loop thread. A refused client is closed with a reason it can log. It runs before <see cref="SteamTicketAuthenticator.ClientAdmissionFilter"/>, which is asked once the engine has heard of the client and can refuse it with a notice that tells the player why.</remarks>
-        public ConnectingClientFilterHandler ConnectingClientFilter;
+        public ConnectingClientValidatorHandler ConnectingClientValidator;
+        /// <summary>
+        /// The former name of <see cref="ConnectingClientValidator"/>.
+        /// </summary>
+        [Obsolete("ConnectingClientFilter was renamed to ConnectingClientValidator; use ConnectingClientValidator instead.")]
+        public ConnectingClientFilterHandler ConnectingClientFilter
+        {
+            get => ConnectingClientValidator is null ? null : new ConnectingClientFilterHandler(ConnectingClientValidator);
+            set => ConnectingClientValidator = value is null ? null : new ConnectingClientValidatorHandler(value);
+        }
         /// <inheritdoc/>
         /// <remarks>One, because Facepunch's receive callbacks report neither a message's flags nor its lane, so each message carries its channel in a header byte.</remarks>
         public override uint DatagramOverheadBytes => FacepunchMessages.HeaderBytes;

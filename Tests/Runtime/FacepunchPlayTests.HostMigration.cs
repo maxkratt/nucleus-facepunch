@@ -114,7 +114,7 @@ namespace Nucleus.Integrations.Unity.Facepunch.Tests
         {
             ushort port = ProbeFreeUdpPort();
             NewPeer("SteamHost", out UnityTransportManager hostTransportManager, out FacepunchTransport hostFacepunchTransport);
-            hostFacepunchTransport.ConnectingClientFilter = FilterConnectingClient;
+            hostFacepunchTransport.ConnectingClientValidator = ValidateConnectingClient;
             NewPeer("SteamJoiner", out UnityTransportManager joinerTransportManager, out FacepunchTransport _);
 
             yield return WaitForTask(hostTransportManager.EnsureAddedAsync());

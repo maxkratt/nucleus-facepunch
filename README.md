@@ -54,7 +54,7 @@ Shut Steam down only when the game quits, after `UnityTransportManager.ShutdownA
 
 ## FacepunchTransport
 
-The Unity component. Its settings are copied into the engine transport, `FacepunchSockets`, when the transport manager adds it, so changes made while playing are discarded. `RemoteSteamId`, `RemoteAddress`, `BindAddress`, `ConnectingClientFilter` and `ClientAdmissionFilter` are also script properties that write through at any time and apply at the next start. `Addressing` reads the inspector's choice, and `FacepunchSockets` is the engine transport once added. The status box at the top says whether Steam is initialized, and while a server runs it shows its SteamID, fake address or port with a Copy button.
+The Unity component. Its settings are copied into the engine transport, `FacepunchSockets`, when the transport manager adds it, so changes made while playing are discarded. `RemoteSteamId`, `RemoteAddress`, `BindAddress`, `ConnectingClientValidator` and `ClientAdmissionFilter` are also script properties that write through at any time and apply at the next start. `Addressing` reads the inspector's choice, and `FacepunchSockets` is the engine transport once added. The status box at the top says whether Steam is initialized, and while a server runs it shows its SteamID, fake address or port with a Copy button.
 
 ### Connection
 
@@ -92,7 +92,7 @@ Collapsed by default, with a summary of its values. Everything but Per-Connectio
 
 These live on `FacepunchSockets`, which `FacepunchTransport.FacepunchSockets` and `TransportManager` hold:
 
-- `ConnectingClientFilter`, a `bool (ulong steamId)` called on the network loop thread before the engine sees a client. Return `false` to refuse it; the client only learns its link was closed.
+- `ConnectingClientValidator`, a `bool (ulong steamId)` called on the network loop thread before the engine sees a client. Return `false` to refuse it; the client only learns its link was closed.
 - `ConnectTimeoutMilliseconds`, the longest a client waits for its connect to complete before giving up. Zero (`UnsetConnectTimeoutMilliseconds`, the default) leaves it to the Connecting Timeout. Both bound the same connect and the shorter applies, but this one is held by the transport, while the Connecting Timeout is written into Steam's process-wide timeout and reaches every connection.
 - `SendFailed`, raised with `(NetworkRole, Connection, Channel, Result)` each time Steam refuses a message and the matching refused count goes up. A refused unreliable message is dropped; a refused reliable one closes its link once the handlers return. `Result.LimitExceeded` means the send buffer is full.
 - `HostedSteamId`, the SteamID of the server this peer runs, which clients set as their `RemoteSteamId`; `UnsetSteamId` (0) while it is not listening.

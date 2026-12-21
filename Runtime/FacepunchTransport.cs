@@ -66,22 +66,31 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <summary>
         /// An optional gate every client asking to connect passes before the engine sees it, or <see langword="null"/> to accept anyone while the server has room.
         /// </summary>
-        /// <remarks>Accepted at any time, and applied to clients asking after the call. It runs before <see cref="ClientAdmissionFilter"/>, which is asked once the engine has heard of the client and can refuse it with a notice that tells the player why. See <see cref="FacepunchSockets.ConnectingClientFilter"/>.</remarks>
-        public FacepunchSockets.ConnectingClientFilterHandler ConnectingClientFilter
+        /// <remarks>Accepted at any time, and applied to clients asking after the call. It runs before <see cref="ClientAdmissionFilter"/>, which is asked once the engine has heard of the client and can refuse it with a notice that tells the player why. See <see cref="FacepunchSockets.ConnectingClientValidator"/>.</remarks>
+        public FacepunchSockets.ConnectingClientValidatorHandler ConnectingClientValidator
         {
-            get => _connectingClientFilter;
+            get => _connectingClientValidator;
             set
             {
-                _connectingClientFilter = value;
+                _connectingClientValidator = value;
 
                 if (FacepunchSockets is not null)
-                    FacepunchSockets.ConnectingClientFilter = value;
+                    FacepunchSockets.ConnectingClientValidator = value;
             }
+        }
+        /// <summary>
+        /// The former name of <see cref="ConnectingClientValidator"/>.
+        /// </summary>
+        [Obsolete("ConnectingClientFilter was renamed to ConnectingClientValidator; use ConnectingClientValidator instead.")]
+        public FacepunchSockets.ConnectingClientFilterHandler ConnectingClientFilter
+        {
+            get => ConnectingClientValidator is null ? null : new FacepunchSockets.ConnectingClientFilterHandler(ConnectingClientValidator);
+            set => ConnectingClientValidator = value is null ? null : new FacepunchSockets.ConnectingClientValidatorHandler(value);
         }
         /// <summary>
         /// Consulted for each connecting client before it waits for a ticket, or <see langword="null"/> to admit every client to the ticket check.
         /// </summary>
-        /// <remarks>Used only while Ticket Authentication is on. Accepted at any time and applied to the authenticator this component registers. Asked after <see cref="ConnectingClientFilter"/> has let the client on. See <see cref="SteamTicketAuthenticator.ClientAdmissionFilter"/>.</remarks>
+        /// <remarks>Used only while Ticket Authentication is on. Accepted at any time and applied to the authenticator this component registers. Asked after <see cref="ConnectingClientValidator"/> has let the client on. See <see cref="SteamTicketAuthenticator.ClientAdmissionFilter"/>.</remarks>
         public SteamTicketAuthenticator.ClientAdmissionFilterHandler ClientAdmissionFilter
         {
             get => _clientAdmissionFilter;
@@ -217,7 +226,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
         /// <summary>
         /// The gate handed to the transport at each start, or <see langword="null"/> for none.
         /// </summary>
-        private FacepunchSockets.ConnectingClientFilterHandler _connectingClientFilter;
+        private FacepunchSockets.ConnectingClientValidatorHandler _connectingClientValidator;
         /// <summary>
         /// The filter handed to the ticket authenticator at each start, or <see langword="null"/> for none.
         /// </summary>
@@ -250,7 +259,7 @@ namespace Nucleus.Integrations.Unity.Facepunch
             FacepunchSockets.MinimumSendRateKilobytesPerSecond = _minimumSendRateKilobytesPerSecond;
             FacepunchSockets.MaximumSendRateKilobytesPerSecond = _maximumSendRateKilobytesPerSecond;
             FacepunchSockets.SendBufferBytes = _sendBufferBytes;
-            FacepunchSockets.ConnectingClientFilter = _connectingClientFilter;
+            FacepunchSockets.ConnectingClientValidator = _connectingClientValidator;
 
             if (_ticketAuthenticationEnabled)
             {
