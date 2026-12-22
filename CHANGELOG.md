@@ -1,5 +1,10 @@
 # Changelog
 
+## Nucleus Facepunch.Steamworks 0.8.0
+
+- Aligned the package version with Nucleus 0.8.x and recorded the supported range in package.json.
+- Added the nucleus-0.8.0 Git tag for installation through Package Manager. The transport code is unchanged from 0.5.3.
+
 ## Nucleus Facepunch.Steamworks 0.5.3
 Requires Nucleus 0.8.0.
 - Breaking: the assemblies and the namespace gain the Unity segment every other Nucleus add-on has. `Nucleus.Integrations.Facepunch` is now `Nucleus.Integrations.Unity.Facepunch`, and the Editor, Tests and Samples assemblies and namespaces follow it. Update `using` lines and any asmdef that references the assembly by name; references by GUID keep working. The three Steam messages and the samples' `BanNotice` and `VoiceChatRpc` are identified by their full names, so peers on 0.5.2 and 0.5.3 cannot join each other.

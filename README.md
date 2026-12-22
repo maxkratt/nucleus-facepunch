@@ -5,19 +5,26 @@ A Steam Networking Sockets transport for the Nucleus netcode engine, built on [F
 ## Requirements
 
 - Unity 6.5 (6000.5) or later, building for Windows, Linux or macOS.
-- Nucleus 0.8.0 or later, in `Assets/Nucleus`.
+- Nucleus 0.8.x, in `Assets/Nucleus`.
 - Steam running and logged in. App ID 480 (Spacewar) works for testing: put `steam_appid.txt` holding `480` in the project folder, and beside the executable in a build.
 
 Facepunch.Steamworks 2.5.2 and Steam's native libraries are included in the package, under `Runtime/Plugins/Facepunch.Steamworks` with Facepunch's licence. **A project that already holds Facepunch.Steamworks must delete its own copy**, or the duplicate assemblies fail the compile.
+
+## Versioning
+
+**Facepunch.Steamworks 0.8.0 targets Nucleus 0.8.x.** The Git tag `nucleus-0.8.0` pins this release. The first two numbers match the Nucleus major and minor version. The last number counts updates to this transport, so it can differ from your Nucleus patch version.
+
+The `nucleusCompatibility` field in `package.json` gives the supported range, including the minimum and excluding the upper bound.
+
+If you are upgrading from 0.5.2, update clients and servers together. The assembly and namespace changed to `Nucleus.Integrations.Unity.Facepunch` in 0.5.3, which changed the network message names.
 
 ## Install
 
 1. Import [Nucleus](https://nucleus-networking.com/).
 2. In the Package Manager, **+ > Install package from git URL**, add this package:
    ```
-   https://github.com/maxkratt/nucleus-facepunch.git
+   https://github.com/maxkratt/nucleus-facepunch.git#nucleus-0.8.0
    ```
-   Optionally append `#v0.x.y` to the URL to choose a specific version.
 
 ## Quick start
 
