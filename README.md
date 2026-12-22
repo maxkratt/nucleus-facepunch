@@ -5,7 +5,7 @@ A Steam Networking Sockets transport for the Nucleus netcode engine, built on [F
 ## Requirements
 
 - Unity 6.5 (6000.5) or later, building for Windows, Linux or macOS.
-- Nucleus 0.6.0 or later, in `Assets/Nucleus`.
+- Nucleus 0.8.0 or later, in `Assets/Nucleus`.
 - Steam running and logged in. App ID 480 (Spacewar) works for testing: put `steam_appid.txt` holding `480` in the project folder, and beside the executable in a build.
 
 Facepunch.Steamworks 2.5.2 and Steam's native libraries are included in the package, under `Runtime/Plugins/Facepunch.Steamworks` with Facepunch's licence. **A project that already holds Facepunch.Steamworks must delete its own copy**, or the duplicate assemblies fail the compile.
